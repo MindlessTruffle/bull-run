@@ -227,7 +227,11 @@ function round() {
   remaining = run.remaining;
   save();
   function ready() {
-    if (phase !== "preview") return;
+    if (phase !== "preview" && phase !== "briefing") return;
+    controls.querySelector(".monthly-brief")?.remove();
+    $(".trading-floor").hidden = false;
+    run.readMonth = current;
+    save();
     cancelAnimationFrame(animation);
     clearTimeout(hold);
     explorer.ready();
@@ -238,12 +242,42 @@ function round() {
     if (document.hidden && !panel.open) menu();
     else clock();
   }
+  function brief() {
+    if (phase !== "preview") return;
+    clearFlow();
+    run.openingSeen = true;
+    save();
+    if (run.readMonth === current) {
+      ready();
+      return;
+    }
+    setPhase("briefing");
+    $(".trading-floor").hidden = true;
+    const sheet = document.createElement("section");
+    sheet.className = "monthly-brief";
+    sheet.setAttribute("aria-label", label + " market news");
+    sheet.innerHTML =
+      '<div class="wire-edition"><span class="wire-stamp">MARKET WIRE</span><h1>' +
+      label +
+      '</h1><div class="brief-stories">' +
+      run.news[current].map((n) => newsTile(n, miniDate, esc)).join("") +
+      '</div><button type="button">Open chart ▸</button></div>';
+    controls.append(sheet);
+    const button = sheet.querySelector("button");
+    button.onclick = ready;
+    if (!panel.open) button.focus({ preventScroll: true });
+    engine.printTick();
+  }
   explorer = createChart(
     $(".chart-lab"),
     known,
     m.bars.length - m.cutoff - 1,
-    ready,
+    brief,
   );
+  if (current !== 0 || run.openingSeen) {
+    brief();
+    return;
+  }
   const duration = matchMedia("(prefers-reduced-motion: reduce)").matches
       ? 300
       : 2400,
@@ -256,7 +290,7 @@ function round() {
   }
   explorer.replay(duration === 300 ? 1 : 0);
   animation = requestAnimationFrame(playback);
-  hold = setTimeout(ready, duration);
+  hold = setTimeout(brief, duration);
 }
 function clock() {
   if (phase !== "answering" || panel.open || document.hidden || clockId) return;
@@ -485,7 +519,7 @@ function finish() {
 function menu() {
   freeze();
   panel.innerHTML =
-    '<header><h2 id="panel-title">Market break</h2><button class="close" data-act="close" aria-label="Close">×</button></header><div class="panel-body"><p>Replay the past year, then call the month-end close against the decision candle. Drag to pan. Scroll or pinch to zoom. Use Line to connect two prices, or Level to mark one. Each session’s candle shows open, high, low and close. Green closed above its open. Red closed below.</p><p>You get 30 seconds per call. A correct call earns 100 points. Flat closes credit either direction.</p><button data-act="learn" class="learn">▷ Practice a call</button><label><input type="checkbox" id="relaxed" ' +
+    '<header><h2 id="panel-title">Market break</h2><button class="close" data-act="close" aria-label="Close">×</button></header><div class="panel-body"><p>Watch the opening replay, read the monthly wire, then call the month-end close against the decision candle. Drag to pan. Scroll or pinch to zoom. Use Line to connect two prices, Level to mark a price, or Freehand to sketch. Each session’s candle shows open, high, low and close. Green closed above its open. Red closed below.</p><p>You get 30 seconds per call. A correct call earns 100 points. Flat closes credit either direction.</p><button data-act="learn" class="learn">▷ Practice a call</button><label><input type="checkbox" id="relaxed" ' +
     (read("relaxed") ? "checked" : "") +
     '> Untimed reading</label><p>Keyboard: ↑ or W for UP, ↓ or S for DOWN. P pauses.</p></div><footer><button class="quiet" data-act="home">Opening bell</button><button class="primary" data-act="close">Resume</button></footer>';
   if (!panel.open) panel.showModal();

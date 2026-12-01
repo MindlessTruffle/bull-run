@@ -1679,3 +1679,269 @@ legend {
     min-width: 28px;
   }
 }
+.ds-root,
+.ds-root:not([data-phase="intro"]),
+body {
+  background: #000 !important;
+  background-image: none !important;
+}
+.ds-crt,
+.ds-vignette,
+.ds-sea,
+.ds-dim,
+.ds-fore {
+  display: none !important;
+}
+.ds-root .ds-title,
+.ds-root[data-phase="intro"] .ds-title,
+.ds-tagline,
+.ds-depth-num,
+.ds-score-num,
+.ds-done-krill {
+  text-shadow: none !important;
+}
+.ds-root .ds-intro,
+.ds-root .ds-done {
+  background: #000e;
+}
+.ds-root .ds-pod,
+.ds-root .ds-begin-btn,
+.ds-root .edit-promo,
+.ds-root .ds-subline,
+.ds-root .learn,
+.ds-root .ds-mute,
+#menu {
+  background: #000 !important;
+  color: #e6ebe6 !important;
+  box-shadow: none !important;
+  border: 1px solid #353535;
+}
+.ds-root .ds-title {
+  color: #fafafa !important;
+}
+.ds-pod,
+.ds-card {
+  clip-path: none;
+}
+.ds-root .ds-depth-num,
+.ds-root .ds-score-num {
+  color: #eee;
+}
+.ds-root .ds-intro-meta button {
+  background: #000;
+  border-color: #383838;
+}
+.ds-root .ds-intro-inner {
+  gap: 9px;
+}
+.chart-lab,
+.chart-tools,
+.chart-readout,
+.news-drawer,
+.command,
+.news-drawer .stories,
+.chart-replay,
+.ds-root .quote,
+.trading-floor {
+  background: #000;
+  border-color: #282828;
+}
+.chart-tools button,
+.chart-replay button {
+  background: #090909;
+  border-color: #363636;
+  color: #ccc;
+}
+.chart-tools button[aria-pressed="true"] {
+  background: #ddd;
+  color: #111;
+}
+.chart-tools button:hover {
+  border-color: #999;
+}
+.chart-readout,
+.quote span,
+.eyebrow {
+  color: #aaa;
+}
+.month-head {
+  border-color: #252525;
+  padding-top: 0;
+  padding-bottom: 5px;
+}
+.month-head h1 {
+  font-size: clamp(25px, 3vw, 42px);
+}
+.month-head .quote strong {
+  font-size: clamp(25px, 3vw, 40px);
+  color: #eee;
+}
+.call-controls button,
+.call-controls button:first-child {
+  box-shadow: none;
+}
+.command .call-controls button {
+  min-height: 36px;
+}
+.trading-floor[hidden] {
+  display: none !important;
+}
+.ds-root[data-phase="briefing"] :is(.ds-world, .ds-hud, .ds-mascot) {
+  visibility: hidden;
+}
+.monthly-brief {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  overflow: auto;
+  display: grid;
+  align-items: safe center;
+  background: #000;
+  color: #eee;
+  padding: clamp(30px, 7vh, 75px) max(6vw, 20px);
+  pointer-events: auto;
+}
+.wire-edition {
+  width: min(660px, 100%);
+  margin: auto;
+}
+.wire-stamp {
+  display: inline-block;
+  border: 2px solid #cacaca;
+  padding: 2px 9px;
+  letter-spacing: 0.14em;
+  font-size: 18px;
+  transform: rotate(-2deg);
+  animation: wire-impact 0.28s ease-out;
+}
+.wire-edition h1 {
+  font: clamp(38px, 7vw, 80px) / 1 VT323;
+  margin: 16px 0 20px;
+}
+.brief-stories .story {
+  border-top: 1px solid #333;
+  padding: 15px 0;
+  gap: 16px;
+  animation: wire-in 0.3s both;
+}
+.brief-stories .story:nth-child(2) {
+  animation-delay: 0.09s;
+}
+.brief-stories .story img {
+  width: clamp(52px, 7vw, 78px);
+  border-color: #333;
+}
+.brief-stories .story p {
+  font-size: clamp(20px, 2.5vw, 28px);
+  color: #eee;
+}
+.brief-stories .dateline span {
+  background: #161616;
+  color: #ccc;
+}
+.wire-edition button {
+  background: #e6ebe6;
+  color: #090909;
+  padding: 9px 18px;
+  margin: 14px 0;
+  font-size: 22px;
+  border: 0;
+}
+.chart-plot canvas[data-tool="pen"] {
+  cursor: crosshair;
+}
+@keyframes wire-impact {
+  from {
+    opacity: 0.2;
+    transform: scale(1.35) rotate(-5deg);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-2deg);
+  }
+}
+@keyframes wire-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .eyebrow:before,
+  .wire-stamp:before {
+    content: "";
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    background: #91cba1;
+    vertical-align: middle;
+    margin-right: 8px;
+    animation: wire-pulse 4s ease-in-out infinite;
+  }
+  .chart-readout:after {
+    content: " ▏";
+    animation: wire-pulse 2.5s ease-in-out infinite;
+  }
+}
+@keyframes wire-pulse {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@media (max-width: 540px) {
+  .instruments button {
+    padding: 4px 2px;
+    font-size: 14px;
+  }
+  .month-head h1 {
+    margin: 2px 0;
+  }
+  .monthly-brief {
+    padding: 40px 18px;
+  }
+  .wire-edition h1 {
+    margin-bottom: 10px;
+  }
+  .brief-stories .story {
+    padding: 11px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .monthly-brief * {
+    animation: none !important;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chart-plot::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 3% 24%, #ffffff40 0 1px, transparent 1.5px),
+      radial-gradient(circle at 94% 61%, #b4dbbe38 0 1px, transparent 1.5px),
+      radial-gradient(circle at 7% 80%, #ffffff36 0 1px, transparent 1.5px);
+    animation: ambient-drift 14s ease-in-out infinite alternate;
+  }
+  @keyframes ambient-drift {
+    0% {
+      opacity: 0;
+      transform: translateY(1%);
+    }
+    45% {
+      opacity: 0.6;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-2%);
+    }
+  }
+}

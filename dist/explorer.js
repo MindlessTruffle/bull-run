@@ -9,7 +9,7 @@ const dateLabel = (d) =>
     timeZone: "UTC",
   });
 export const chartMarkup =
-  '<section class="chart-lab"><div class="chart-tools" role="toolbar" aria-label="Chart controls"><div class="ranges"><button data-range="21">1M</button><button data-range="63">3M</button><button data-range="year">1Y</button></div><div class="instruments"><button data-tool="pan" aria-pressed="true" title="Drag to pan">✥ Pan</button><button data-tool="line" aria-pressed="false" title="Tap two points for a trend line">╱ Line</button><button data-tool="level" aria-pressed="false" title="Tap a price to mark a level">─ Level</button><button data-undo title="Undo last drawing" disabled>↶ Undo</button></div><div class="chart-nav"><button data-zoom="1.35" aria-label="Zoom out">−</button><button data-zoom=".74" aria-label="Zoom in">+</button><button data-reset title="Return to the decision candle">Latest</button></div></div><div class="chart-plot"><canvas class="tape" tabindex="0" role="img" aria-label="Historical candlestick chart. Drag to pan, scroll to zoom, or use left and right arrow keys."></canvas><div class="chart-replay"><span>YEAR IN REVIEW</span><b></b><button type="button">Skip ▸</button></div></div><output class="chart-readout"></output></section>';
+  '<section class="chart-lab"><div class="chart-tools" role="toolbar" aria-label="Chart controls"><div class="ranges"><button data-range="21">1M</button><button data-range="63">3M</button><button data-range="year">1Y</button></div><div class="instruments"><button data-tool="pan" aria-pressed="true" title="Drag to pan">✥ Pan</button><button data-tool="line" aria-pressed="false" title="Tap two points for a trend line">╱ Line</button><button data-tool="level" aria-pressed="false" title="Tap a price to mark a level">─ Level</button><button data-tool="pen" aria-pressed="false" title="Draw a freehand stroke">✎ Freehand</button><button data-undo title="Undo last drawing" disabled>↶ Undo</button></div><div class="chart-nav"><button data-zoom="1.35" aria-label="Zoom out">−</button><button data-zoom=".74" aria-label="Zoom in">+</button><button data-fit aria-pressed="false" title="Show full price range">Fit Y</button><button data-reset title="Return to the decision candle">Latest</button></div></div><div class="chart-plot"><canvas class="tape" tabindex="0" role="img" aria-label="Historical candlestick chart. Drag to pan, scroll to zoom, or use left and right arrow keys."></canvas><div class="chart-replay"><span>YEAR IN REVIEW</span><b></b><button type="button">Skip ▸</button></div></div><output class="chart-readout"></output></section>';
 export function createChart(host, known, sealed, onSkip) {
   const canvas = host.querySelector("canvas"),
     g = canvas.getContext("2d"),
@@ -19,13 +19,15 @@ export function createChart(host, known, sealed, onSkip) {
     total = known.length + sealed;
   let bars = known.slice(),
     end = total,
-    count = Math.min(35, total),
+    count = Math.min(63 + sealed, total),
     shown = known.length,
     playing = true,
     locked = false,
+    fitY = false,
     tool = "pan",
     hover = null,
     anchor = null,
+    draft = null,
     drag = null,
     pinch = null,
     view;
@@ -51,8 +53,8 @@ export function createChart(host, known, sealed, onSkip) {
     g.clearRect(0, 0, w, h);
     const left = w > 650 ? 34 : 8,
       right = w - (w > 650 ? 64 : 47),
-      top = 14,
-      bottom = Math.max(30, h - 25),
+      top = 5,
+      bottom = Math.max(30, h - 20),
       step = (right - left) / count,
       start = end - count;
     const lo = Math.max(0, Math.floor(start)),
@@ -61,9 +63,17 @@ export function createChart(host, known, sealed, onSkip) {
     if (!visible.length) return;
     const low = Math.min(...visible.map((b) => b[3])),
       high = Math.max(...visible.map((b) => b[2])),
-      pad = (high - low || 1) * 0.085,
-      min = low - pad,
-      max = high + pad;
+      pad = (high - low || 1) * 0.018,
+      fullMin = low - pad,
+      fullMax = high + pad;
+    const span = (fullMax - fullMin) / (fitY || playing ? 1 : 1.25);
+    const center = clamp(
+      (visible.at(-1)[4] + (low + high) / 2) / 2,
+      fullMin + span / 2,
+      fullMax - span / 2,
+    );
+    const min = center - span / 2,
+      max = center + span / 2;
     const x = (i) => left + (i - start + 0.5) * step,
       y = (p) => bottom - ((p - min) / (max - min)) * (bottom - top);
     view = {
@@ -153,7 +163,23 @@ export function createChart(host, known, sealed, onSkip) {
     function mark(m) {
       const a = m.a,
         b = m.b;
-      if (m.type === "level") {
+      if (m.type === "pen") {
+        g.strokeStyle = "#b5e6fc";
+        g.lineWidth = 2;
+        g.lineCap = "round";
+        g.lineJoin = "round";
+        g.beginPath();
+        m.path.forEach((p, i) => {
+          if (i === 0) g.moveTo(x(p.i), y(p.p));
+          else g.lineTo(x(p.i), y(p.p));
+        });
+        g.stroke();
+        if (m.path.length === 1) {
+          const p = m.path[0];
+          g.fillStyle = g.strokeStyle;
+          g.fillRect(x(p.i) - 1, y(p.p) - 1, 2, 2);
+        }
+      } else if (m.type === "level") {
         line(left, y(a.p), right, y(a.p), "#9be5ef", [5, 3], 2);
       } else {
         line(x(a.i), y(a.p), x(b.i), y(b.p), "#f8da8f", [], 2);
@@ -164,7 +190,8 @@ export function createChart(host, known, sealed, onSkip) {
       }
     }
     for (const m of marks) mark(m);
-    if (anchor && hover) mark({ type: "line", a: anchor, b: hover });
+    if (draft) mark(draft);
+    else if (anchor && hover) mark({ type: "line", a: anchor, b: hover });
     const index = hover ? Math.round(hover.i) : hi - 1;
     if (hover && !playing) {
       line(x(index), top, x(index), bottom, "#dcead5a0", [2, 3]);
@@ -192,7 +219,7 @@ export function createChart(host, known, sealed, onSkip) {
           : "Unrevealed sessions";
   }
   function latest() {
-    count = Math.min(35, total);
+    count = Math.min(63 + sealed, total);
     end = total;
     hover = null;
     draw();
@@ -230,6 +257,7 @@ export function createChart(host, known, sealed, onSkip) {
     }
     if (b.dataset.tool) {
       tool = b.dataset.tool;
+      draft = null;
       anchor = null;
       canvas.dataset.tool = tool;
       for (const t of host.querySelectorAll("[data-tool]"))
@@ -239,6 +267,10 @@ export function createChart(host, known, sealed, onSkip) {
     if (b.hasAttribute("data-undo")) {
       if (anchor) anchor = null;
       else marks.pop();
+    }
+    if (b.hasAttribute("data-fit")) {
+      fitY = !fitY;
+      b.setAttribute("aria-pressed", String(fitY));
     }
     if (b.dataset.zoom) zoom(+b.dataset.zoom);
     if (b.hasAttribute("data-reset")) latest();
@@ -269,12 +301,16 @@ export function createChart(host, known, sealed, onSkip) {
         distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
         count,
       };
+      draft = null;
       drag = null;
       anchor = null;
       return;
     }
     drag = { x: p.x, y: p.y, end };
     hover = coord(p);
+    if (tool === "line") draft = { type: tool, a: anchor || hover, b: hover };
+    if (tool === "level") draft = { type: tool, a: hover };
+    if (tool === "pen") draft = { type: tool, path: [hover] };
     draw();
   };
   canvas.onpointermove = (e) => {
@@ -297,7 +333,16 @@ export function createChart(host, known, sealed, onSkip) {
       end = drag.end - (p.x - drag.x) / view.step;
       bounds();
       hover = coord(p);
-    } else hover = coord(p);
+    } else {
+      hover = coord(p);
+      if (draft?.type === "line") draft.b = hover;
+      else if (draft?.type === "level") draft.a = hover;
+      else if (draft?.type === "pen") {
+        const samples = e.getCoalescedEvents?.() || [];
+        for (const sample of samples) draft.path.push(coord(point(sample)));
+        draft.path.push(hover);
+      }
+    }
     draw();
   };
   canvas.onpointerup = (e) => {
@@ -310,7 +355,10 @@ export function createChart(host, known, sealed, onSkip) {
     }
     if (interactive() && drag && tool !== "pan") {
       const here = coord(p);
-      if (tool === "level") marks.push({ type: "level", a: here });
+      if (tool === "pen" && draft) {
+        draft.path.push(here);
+        marks.push(draft);
+      } else if (tool === "level") marks.push({ type: "level", a: here });
       else if (anchor) {
         marks.push({ type: "line", a: anchor, b: here });
         anchor = null;
@@ -319,13 +367,16 @@ export function createChart(host, known, sealed, onSkip) {
       } else anchor = here;
       host.querySelector("[data-undo]").disabled = false;
     }
+    draft = null;
     drag = null;
     draw();
   };
   canvas.onpointercancel = (e) => {
     pointers.delete(e.pointerId);
     pinch = null;
+    draft = null;
     drag = null;
+    draw();
   };
   canvas.onpointerleave = () => {
     if (!drag) {
@@ -366,6 +417,8 @@ export function createChart(host, known, sealed, onSkip) {
     },
     lock() {
       locked = true;
+      draft = null;
+      drag = null;
       anchor = null;
       hover = null;
       host.querySelector(".chart-tools").inert = true;

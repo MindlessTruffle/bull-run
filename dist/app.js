@@ -471,67 +471,104 @@ function finish() {
   setPhase("done");
   engine.finale();
   const wins = total() / 100;
+  let best = 0,
+    chain = 0;
+  for (const r of run.results) {
+    chain = r.points ? chain + 1 : 0;
+    best = Math.max(chain, best);
+  }
+  const cells = run.results
+    .map((r, i) => {
+      const outcome = r.points ? "correct" : r.choice ? "missed" : "no call",
+        symbol = r.points ? "✓" : r.choice ? "×" : "–";
+      return (
+        '<button class="month-cell ' +
+        (r.points ? "won" : r.choice ? "lost" : "neutral") +
+        '" data-month="' +
+        i +
+        '" aria-label="' +
+        monthName(i) +
+        ", " +
+        outcome +
+        ', review month"><span>' +
+        monthName(i).slice(0, 3) +
+        "</span><b>" +
+        symbol +
+        "</b></button>"
+      );
+    })
+    .join("");
   controls.innerHTML =
-    '<section class="ds-done"><div class="ds-done-inner"><div class="result-top"><span class="ds-done-krill">DAILY DIVIDEND</span><span>' +
-    esc(mode === "daily" ? run.date : "After hours #" + run.board) +
-    '</span></div><div class="result-score"><strong>' +
-    wins +
-    '</strong><span>/ 12 correct</span></div><div class="receipt-squares">' +
-    run.results
-      .map((r) => (r.points ? "🟩" : r.choice ? "🟥" : "⬛"))
-      .join("") +
-    '</div><div class="result-section"><h2>' +
+    '<section class="ds-done closing-sheet"><div class="report"><header><span class="edition">CLOSING REPORT</span><span>' +
+    esc(
+      mode === "daily"
+        ? run.date
+        : "Board " + run.board + " · " + run.career + " career hits",
+    ) +
+    '</span></header><h1 tabindex="-1">' +
     issue.company +
-    " · " +
+    " <small>" +
     issue.year +
-    "</h2><span>" +
-    (mode === "daily" ? total() + " pts" : run.career + " career hits") +
-    "</span></div>" +
-    run.results
-      .map((r, i) => {
-        const m = issue.months[i];
-        return (
-          '<details class="catch"><summary><span>' +
-          (r.points ? "✓" : "×") +
-          "</span><div><small>" +
-          monthName(i) +
-          "</small><strong>" +
-          esc(r.choice?.toUpperCase() || "NO CALL") +
-          " · " +
-          (r.pct >= 0 ? "+" : "") +
-          r.pct.toFixed(2) +
-          "%</strong></div><b>+" +
-          r.points +
-          '</b></summary><div class="accepted"><p>' +
-          miniDate(m.bars[m.cutoff][0]) +
-          " " +
-          price(m.bars[m.cutoff][4]) +
-          " → " +
-          miniDate(m.bars.at(-1)[0]) +
-          " " +
-          price(m.bars.at(-1)[4]) +
-          "</p>" +
-          run.news[i]
-            .map(
-              (n) =>
-                '<p><a target="_blank" rel="noopener" href="' +
-                esc(n.url) +
-                '">' +
-                esc(n.source) +
-                " · " +
-                esc(n.title) +
-                "</a></p>",
-            )
-            .join("") +
-          "</div></details>"
-        );
-      })
-      .join("") +
-    '<p class="source-line"><a target="_blank" rel="noopener" href="https://finance.yahoo.com/quote/' +
-    issue.symbol +
-    '/history/">Historical daily OHLC · Yahoo Finance</a> · split-adjusted prices</p><div class="result-actions"><button class="btn-descend" data-act="share">COPY SQUARES</button><button class="btn-quiet" data-act="more">' +
-    (mode === "daily" ? "PLAY ENDLESS" : "NEXT YEAR") +
-    '</button><button class="btn-quiet" data-act="home">HOME</button></div></div></section>';
+    '</small></h1><div class="report-stats"><div><strong>' +
+    wins +
+    "<small>/12</small></strong><span>Correct calls</span></div><div><strong>" +
+    total() +
+    "</strong><span>Points</span></div><div><strong>" +
+    best +
+    '</strong><span>Best streak</span></div></div><div class="month-caption">Select a month to review</div><div class="month-grid">' +
+    cells +
+    '</div><div class="report-actions"><button data-act="share">Copy result</button><button data-act="more">' +
+    (mode === "daily" ? "Play endless" : "Next year") +
+    '</button><button data-act="home">Home</button></div></div></section>';
+  $(".report h1").focus({ preventScroll: true });
+  $(".month-grid").onclick = (e) => {
+    const button = e.target.closest("[data-month]");
+    if (!button) return;
+    const i = Number(button.dataset.month),
+      r = run.results[i],
+      m = issue.months[i],
+      cut = m.bars[m.cutoff],
+      last = m.bars.at(-1);
+    panel.innerHTML =
+      '<header><h2 id="panel-title">' +
+      monthName(i) +
+      " " +
+      issue.year +
+      '</h2><button class="close" data-act="close" aria-label="Close review">×</button></header><div class="panel-body month-review"><p>Your call: <b>' +
+      esc(r.choice?.toUpperCase() || "NO CALL") +
+      "</b> · Actual: <b>" +
+      esc(r.direction.toUpperCase()) +
+      "</b> · +" +
+      r.points +
+      " pts</p><p>" +
+      miniDate(cut[0]) +
+      " " +
+      price(cut[4]) +
+      " → " +
+      miniDate(last[0]) +
+      " " +
+      price(last[4]) +
+      " (" +
+      (r.pct >= 0 ? "+" : "") +
+      r.pct.toFixed(2) +
+      "%)</p>" +
+      run.news[i]
+        .map(
+          (n) =>
+            '<p><a target="_blank" rel="noopener" href="' +
+            esc(n.url) +
+            '">' +
+            esc(n.title) +
+            "</a> · " +
+            esc(n.source) +
+            "</p>",
+        )
+        .join("") +
+      '<a target="_blank" rel="noopener" href="https://finance.yahoo.com/quote/' +
+      issue.symbol +
+      '/history/">Historical prices · Yahoo Finance</a></div><footer><button data-act="close">Back to report</button></footer>';
+    panel.showModal();
+  };
 }
 function menu() {
   freeze();
@@ -585,7 +622,23 @@ document.addEventListener("click", async (e) => {
   }
   if (a === "menu") menu();
   if (a === "close") panel.close();
-  if (a === "daily" || a === "endless") start(a);
+  if (a === "daily") {
+    if (!read("firstDailyTutorial") && !read(key("daily"))) {
+      tutorial(panel, true);
+      panel.addEventListener(
+        "close",
+        () => {
+          write("firstDailyTutorial", true);
+          start("daily");
+        },
+        { once: true },
+      );
+    } else {
+      write("firstDailyTutorial", true);
+      start("daily");
+    }
+  }
+  if (a === "endless") start("endless");
   if (a === "more") {
     const prev = read(key("endless"));
     start("endless", prev?.results.length === 12);

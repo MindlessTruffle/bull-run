@@ -2189,3 +2189,352 @@ body {
     animation: none !important;
   }
 }
+:root {
+  --slate: #202628;
+  --slate-panel: #293134;
+  --slate-edge: #4a5558;
+  --type: #eff0e7;
+  --muted: #c2ccca;
+}
+body,
+.ds-root,
+.ds-root:not([data-phase="intro"]) {
+  background: var(--slate) !important;
+}
+.ds-root .ds-intro,
+.ds-root .ds-done {
+  background: var(--slate);
+}
+.ds-root .ds-pod,
+.ds-root .ds-begin-btn,
+.ds-root .edit-promo,
+.ds-root .ds-subline,
+.ds-root .learn,
+.ds-root .ds-mute,
+#menu {
+  background: var(--slate-panel) !important;
+  border-color: var(--slate-edge);
+}
+.ds-root .ds-begin-btn {
+  background: #b9d9c1 !important;
+  color: #202b24 !important;
+}
+.chart-lab,
+.trading-floor,
+.monthly-brief,
+.practice-stage .monthly-brief {
+  background: var(--slate);
+}
+.chart-tools,
+.chart-readout,
+.news-drawer,
+.command,
+.news-drawer .stories,
+.chart-replay,
+.tool-pocket .instruments,
+.ds-root .ds-intro-meta button {
+  background: var(--slate-panel);
+  border-color: var(--slate-edge);
+}
+.chart-tools button,
+.tool-pocket summary,
+.chart-replay button,
+.reveal-dock,
+#panel,
+.demo-chart {
+  background: #252d30;
+  border-color: var(--slate-edge);
+}
+.chart-tools button[aria-pressed="true"] {
+  background: #c2d8c8;
+  color: #1c2821;
+}
+.skip-tutorial,
+.try-call {
+  font: 20px VT323;
+  padding: 7px 11px;
+  background: #364044;
+  color: #eff0e7;
+  border: 1px solid #657175;
+}
+.candle-guide {
+  padding: 16px 20px;
+}
+.candle-guide h3 {
+  font: 30px VT323;
+  margin: 7px 0;
+}
+.candle-guide p {
+  font:
+    17px/1.35 Arial,
+    sans-serif;
+  margin: 12px 0;
+}
+.candle-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.candle-pair figure {
+  margin: 0;
+  padding: 9px;
+  background: #1f2729;
+  border: 1px solid #46514c;
+}
+.candle-pair figcaption {
+  font: 21px VT323;
+  color: #f2ead6;
+}
+.candle-figure {
+  height: 104px;
+  position: relative;
+  font: 16px VT323;
+  margin: 6px 0;
+}
+.candle-figure span {
+  position: absolute;
+  left: 38px;
+}
+.candle-figure span:nth-of-type(1) {
+  top: 0;
+}
+.candle-figure span:nth-of-type(2) {
+  top: 23%;
+}
+.candle-figure span:nth-of-type(3) {
+  bottom: 23%;
+}
+.candle-figure span:nth-of-type(4) {
+  bottom: 0;
+}
+.candle-figure i {
+  position: absolute;
+  left: 13px;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  background: #9ce4b1;
+}
+.candle-figure i:after {
+  content: "";
+  position: absolute;
+  left: -10px;
+  top: 23%;
+  bottom: 23%;
+  width: 22px;
+  background: inherit;
+  transform-origin: bottom;
+  animation: print-candle 0.55s ease-out;
+}
+.candle-figure.fall i {
+  background: #f39b91;
+}
+.fall i:after {
+  transform-origin: top;
+}
+.try-call,
+.report-actions button:first-child {
+  background: #badac3;
+  color: #17281d;
+}
+.ds-root .closing-sheet {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  padding: clamp(8px, 3vmin, 26px);
+  inset: 0;
+  color: var(--type);
+  background: var(--slate);
+}
+.report {
+  width: min(100%, 580px);
+  font: 18px VT323;
+}
+.report > header,
+.report-actions,
+.report-stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.report > header {
+  justify-content: space-between;
+  border-bottom: 1px solid #58665f;
+  color: var(--muted);
+  padding-bottom: 7px;
+  font-size: 16px;
+}
+.report .edition {
+  letter-spacing: 0.13em;
+  color: #e3c589;
+}
+.report h1 {
+  margin: clamp(6px, 1.5vh, 14px) 0;
+  font: clamp(33px, 6vh, 60px) / 1 VT323;
+  outline: 0;
+}
+.report h1 small {
+  color: var(--muted);
+  font-size: 0.65em;
+}
+.report-stats {
+  padding: 10px 0;
+  gap: 0;
+  border-block: 1px solid #56615e;
+}
+.report-stats > div {
+  flex: 1;
+}
+.report-stats strong,
+.report-stats span {
+  display: block;
+}
+.report-stats strong {
+  font: clamp(28px, 5vh, 48px) / 1 VT323;
+  color: #bbdec5;
+}
+.report-stats strong small {
+  font-size: 0.55em;
+  color: #dae4d9;
+}
+.month-caption {
+  margin: 12px 0 6px;
+  color: var(--muted);
+}
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+}
+.month-cell {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 2px;
+  min-height: 45px;
+  background: #333d40;
+  border: 1px solid #64726e;
+  font: 18px VT323;
+  color: var(--type);
+}
+.month-cell b {
+  font: 21px Arial;
+}
+.month-cell.won {
+  background: #334a40;
+}
+.month-cell.won b {
+  color: #a9e5b9;
+}
+.month-cell.lost b {
+  color: #ffaca2;
+}
+.month-cell:hover {
+  border-color: #e1cd9a;
+}
+.report-actions {
+  margin-top: 14px;
+}
+.report-actions button,
+.month-review + footer button {
+  min-height: 38px;
+  padding: 6px 14px;
+  font: 20px VT323;
+  background: #364044;
+  color: var(--type);
+  border: 1px solid #63716e;
+}
+.month-review a {
+  color: #c2e9d4;
+}
+.month-review p {
+  line-height: 1.3;
+}
+@media (max-width: 480px) {
+  .month-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .report-actions {
+    gap: 5px;
+  }
+  .report-actions button {
+    font-size: 18px;
+    padding: 6px 9px;
+  }
+  .candle-guide {
+    padding: 12px;
+  }
+  .candle-pair figure {
+    padding: 6px;
+  }
+}
+@media (max-height: 450px) {
+  .report {
+    width: min(100%, 710px);
+  }
+  .month-grid {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .month-cell {
+    min-height: 32px;
+  }
+  .report-stats {
+    padding: 4px 0;
+  }
+  .report h1 {
+    margin: 4px 0;
+  }
+  .month-caption,
+  .report-actions {
+    margin-top: 5px;
+  }
+  .report-actions button {
+    min-height: 30px;
+  }
+}
+@media (min-width: 540px) and (max-height: 450px) {
+  .report {
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    column-gap: 20px;
+    align-content: center;
+  }
+  .report > header,
+  .report-actions {
+    grid-column: 1/-1;
+  }
+  .report h1 {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .report .month-caption {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: end;
+  }
+  .report-stats {
+    grid-column: 1;
+    grid-row: 3;
+    align-self: center;
+  }
+  .report .month-grid {
+    grid-row: 3;
+    grid-column: 2;
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .report-actions {
+    justify-content: flex-end;
+  }
+  .month-cell {
+    flex-direction: column;
+    font-size: 16px;
+    min-height: 41px;
+    gap: 0;
+  }
+  .month-cell b {
+    font-size: 16px;
+  }
+  .report-stats span {
+    font-size: 15px;
+  }
+}

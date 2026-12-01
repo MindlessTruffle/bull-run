@@ -1,3 +1,4 @@
+import { bulletin } from "./bulletin.js";
 const art = "assets/dividend/";
 const important =
   /\b(?:S&P 500|Kindle(?: Fire HD| DX)?|iPhone(?: [\dA-Z]+)?|iPad(?: Air| Pro)?|App Store|AWS|AmazonWireless|Roku|Microsoft|Windows|Apple Watch|MacBook Pro|Apple Pay|Android|sales|preorders|earnings|revenue|profit|dividend|on-demand|demand|guidance|stock|launch(?:es)?|quarterly|records?|gains?|loses?|falls?|climbs?|cloud|acqui\w+|\d+(?:[.,]\d+)*(?:%| billion| million)?)/gi;
@@ -64,23 +65,44 @@ export function tutorial(panel) {
     )
     .join("");
   panel.innerHTML =
-    '<header><h2 id="panel-title">Practice tape</h2><button class="close" data-act="close" aria-label="Close tutorial">×</button></header><div class="lesson"><div class="demo-wire"><img src="' +
-    art +
-    'warehouse.png" alt=""><span>MARKET WIRE<br><mark>Orders double</mark></span></div><div class="demo-chart" role="img" aria-label="Practice chart with a rising trend and a marked call price">' +
+    '<header><h2 id="panel-title">Practice round</h2><button class="close" data-act="close" aria-label="Close tutorial">×</button></header><div class="practice-stage"><div class="lesson" hidden><span class="practice-step">2 / 3 · Make your call</span><div class="demo-chart" role="img" aria-label="Example price chart with the call marked at ten dollars">' +
     candles +
-    '<b>CALL</b></div><p aria-live="polite">Above or below the gold line?</p><div class="demo-actions"><button data-demo="down">▼ DOWN</button><button data-demo="up">▲ UP</button></div></div>';
+    '<b>$10</b></div><p aria-live="polite">Will it close above or below $10?</p><div class="demo-actions"><button data-demo="down">▼ Down</button><button data-demo="up">▲ Up</button></div></div></div>';
   if (!panel.open) panel.showModal();
-  for (const button of panel.querySelectorAll("[data-demo]"))
+  const stage = panel.querySelector(".practice-stage"),
+    lesson = stage.querySelector(".lesson");
+  const board = bulletin({
+    host: stage,
+    title: "Read the news",
+    stories:
+      '<article class="story"><img src="assets/dividend/warehouse.png" alt=""><div><span class="dateline">Practice company</span><p>New orders <mark>double</mark>.</p></div></article>',
+    duration: 3200,
+    prepare() {
+      lesson.hidden = false;
+    },
+    onDone() {
+      lesson.querySelector("button")?.focus({ preventScroll: true });
+    },
+  });
+  const cleanup = () => board.destroy();
+  panel.addEventListener("close", cleanup, { once: true });
+  for (const button of lesson.querySelectorAll("[data-demo]"))
     button.onclick = () => {
-      const up = button.dataset.demo === "up";
-      panel.querySelector(".lesson").classList.add("played");
-      panel.querySelector("p").textContent = up
-        ? "Closed UP. +100 points."
-        : "Closed UP. Next call?";
-      const actions = panel.querySelector(".demo-actions");
+      const hit = button.dataset.demo === "up";
+      lesson.classList.add("played");
+      lesson.querySelector(".practice-step").textContent =
+        "3 / 3 · Closing bell";
+      lesson.querySelector("p").textContent = hit
+        ? "It closed above $10. +100 points."
+        : "It closed above $10. That was an UP month.";
+      const actions = lesson.querySelector(".demo-actions");
       actions.innerHTML =
-        '<button class="retry">Replay</button><button data-act="close">Got it ✓</button>';
-      actions.querySelector(".retry").onclick = () => tutorial(panel);
+        '<button class="retry">Replay</button><button data-act="close">Done ✓</button>';
+      actions.firstElementChild.onclick = () => {
+        panel.removeEventListener("close", cleanup);
+        cleanup();
+        tutorial(panel);
+      };
       actions.lastElementChild.focus();
     };
 }

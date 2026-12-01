@@ -1,5 +1,5 @@
 # Daily Dividend · The Closing Call
-One historical company, one year, twelve calls. Read the dated market wire and visible daily candles. Predict whether the last trading close of the month finishes above or below the cutoff close. Each correct call earns 100 points. A flat close credits either direction. A stock-year opens with a single skippable year replay. Each month stamps dated news on screen. Open the chart to start the 30-second clock. Drag to pan, scroll or pinch to zoom, hover for OHLC values, and use Line, Level or Freehand to annotate prices live. The optional Market wire drawer contains dated headlines. Enable untimed reading in Settings. Arrow keys or W/S call up/down. P pauses.
+One historical company, one year, twelve calls. Read the dated market wire and visible daily candles. Predict whether the last trading close of the month finishes above or below the cutoff close. Each correct call earns 100 points. A flat close credits either direction. A stock-year opens with a single skippable year replay. Each month pins dated news to a bulletin board. Reading time scales with headline length. The board fades into the chart automatically, then the 30-second clock starts. Pause the board to keep reading or choose Show chart to skip ahead. Drag to pan, scroll or pinch to zoom, hover for OHLC values, and use Line, Level or Freehand to annotate prices live. The optional Market wire drawer contains dated headlines. Enable untimed reading in Settings. Arrow keys or W/S call up/down. P pauses.
 
 Krillion Studio supplies the fullscreen stage, pixel character, sonar, score pods, camera, effects and receipt layout. This edition adds a red/green chart world, a real OHLC chart and animated month-end reveals.
 
@@ -20,5 +20,6 @@ Adapted from [Krillion Studio](https://github.com/MindlessTruffle/krillion-studi
 
 ## Daily Dividend artwork
 Original brass ticker mascot, illustrated news vignettes and exchange skyline generated with built-in ImageGen. Art direction for the atlas: a six-cell 16-bit sprite sheet with a ticker printer, warehouse parcels, portable devices, financial broadsheet and rising/falling CRT market charts. Environment: a graphite Art Deco financial district at dusk with mint, amber and coral lights. The finished game assets live in dist/assets/dividend. News images are thematic illustrations.
+
 
 

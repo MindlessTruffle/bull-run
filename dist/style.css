@@ -1945,3 +1945,247 @@ body {
     }
   }
 }
+.monthly-brief {
+  padding: 18px max(4vw, 16px);
+  z-index: 8;
+}
+.trading-floor[inert] {
+  pointer-events: none;
+}
+.wire-edition {
+  width: min(740px, 100%);
+  padding: clamp(18px, 4vw, 38px);
+  border: 4px solid #554738;
+  box-shadow: inset 0 0 0 1px #89745a;
+  background-color: #443a2f;
+  background-image:
+    radial-gradient(#bb986746 1px, transparent 1.4px),
+    radial-gradient(#211c1790 1px, transparent 1.5px);
+  background-size:
+    7px 6px,
+    5px 8px;
+}
+.board-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  margin-bottom: 16px;
+}
+.board-heading > span,
+.practice-step {
+  font: 17px VT323;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #f2d5a0;
+}
+.board-heading h1 {
+  display: inline-block;
+  margin: 0;
+  background: #171715;
+  color: #faf6eb;
+  padding: 4px 14px;
+  font: clamp(32px, 6vw, 60px) / 1 VT323;
+  outline: none;
+}
+.brief-stories {
+  display: grid;
+  gap: 13px;
+}
+.brief-stories .story {
+  position: relative;
+  background: #f0ecda;
+  color: #24251f;
+  border: 0;
+  border-bottom: 3px solid #bfb69f;
+  box-shadow: 2px 4px 0 #201d1770;
+  padding: 16px 15px 12px;
+  gap: 14px;
+  transform: rotate(-0.45deg);
+  animation: pin-note 0.3s ease-out both;
+}
+.brief-stories .story:nth-child(2) {
+  transform: rotate(0.45deg);
+}
+.brief-stories .story:before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  background: #d36c5c;
+  border: 1px solid #763b32;
+  border-radius: 50%;
+  box-shadow: 1px 2px #41332d88;
+}
+.brief-stories .story:nth-child(even):before {
+  background: #7fb398;
+  border-color: #42624f;
+}
+.brief-stories .story p {
+  font-family: Arial, sans-serif;
+  font-size: clamp(16px, 2.1vw, 21px);
+  line-height: 1.3;
+  color: #20221c;
+  font-weight: 500;
+  margin: 4px 0;
+}
+.brief-stories .dateline,
+.brief-stories .dateline span {
+  color: #3d4c3d;
+  font-size: 15px;
+}
+.brief-stories .dateline span {
+  background: #d7ddc8;
+}
+.brief-stories .story mark {
+  background: #e8ce87;
+  color: #1f251c;
+}
+.brief-stories .story img {
+  width: clamp(44px, 6vw, 68px);
+}
+.board-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 19px;
+  color: #fff8e8;
+}
+.board-footer .board-track {
+  width: 100%;
+  height: 3px;
+  background: #231f1a;
+}
+.board-track i {
+  display: block;
+  height: 100%;
+  background: #e6cca0;
+  transform-origin: left;
+}
+.board-status {
+  font: 18px VT323;
+}
+.board-footer button {
+  margin: 0 0 0 6px;
+  padding: 6px 12px;
+  min-height: 35px;
+  font: 18px VT323;
+}
+.board-footer .board-hold {
+  background: #28251f;
+  color: #fff4df;
+  border: 1px solid #988775;
+}
+.tool-pocket {
+  position: relative;
+}
+.tool-pocket summary {
+  cursor: pointer;
+  font: 18px VT323;
+  color: #ddd;
+  padding: 5px 8px;
+  border: 1px solid #434343;
+  list-style: none;
+}
+.tool-pocket summary:after {
+  content: " ▾";
+}
+.tool-pocket .instruments {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 0;
+  z-index: 3;
+  background: #0a0a0a;
+  border: 1px solid #595959;
+  padding: 5px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-width: 185px;
+  gap: 4px;
+}
+.tool-pocket:not([open]) .instruments {
+  display: none;
+}
+.chart-tools {
+  position: relative;
+  z-index: 3;
+}
+.practice-stage {
+  position: relative;
+}
+.practice-stage .monthly-brief {
+  position: relative;
+  inset: auto;
+  display: block;
+  padding: 12px;
+  background: #101010;
+}
+.practice-stage:has(.departing) .monthly-brief {
+  position: absolute;
+  inset: 0;
+}
+.practice-stage .wire-edition {
+  padding: 14px;
+}
+.practice-stage .board-heading h1 {
+  font-size: 32px;
+}
+.practice-stage .lesson[hidden] {
+  display: none;
+}
+.practice-stage .demo-chart {
+  overflow: hidden;
+}
+.practice-step {
+  color: #dfcfab;
+}
+.practice-stage .played .future {
+  animation: print-candle 0.44s both;
+  animation-delay: calc((var(--x) - 6) * 0.11s);
+}
+@keyframes pin-note {
+  from {
+    opacity: 0;
+    translate: 0 -8px;
+    scale: 1.025;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+@media (max-width: 600px) {
+  .chart-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .tool-pocket summary {
+    font-size: 15px;
+    padding: 5px;
+  }
+  .tool-pocket .instruments button {
+    min-height: 36px;
+  }
+  .chart-nav button,
+  .ranges button {
+    min-height: 30px;
+  }
+  .board-footer button {
+    min-height: 40px;
+  }
+  .board-status {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .monthly-brief *,
+  .practice-stage * {
+    animation: none !important;
+  }
+}

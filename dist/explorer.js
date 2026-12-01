@@ -9,7 +9,7 @@ const dateLabel = (d) =>
     timeZone: "UTC",
   });
 export const chartMarkup =
-  '<section class="chart-lab"><div class="chart-tools" role="toolbar" aria-label="Chart controls"><div class="ranges"><button data-range="21">1M</button><button data-range="63">3M</button><button data-range="year">1Y</button></div><div class="instruments"><button data-tool="pan" aria-pressed="true" title="Drag to pan">✥ Pan</button><button data-tool="line" aria-pressed="false" title="Tap two points for a trend line">╱ Line</button><button data-tool="level" aria-pressed="false" title="Tap a price to mark a level">─ Level</button><button data-tool="pen" aria-pressed="false" title="Draw a freehand stroke">✎ Freehand</button><button data-undo title="Undo last drawing" disabled>↶ Undo</button></div><div class="chart-nav"><button data-zoom="1.35" aria-label="Zoom out">−</button><button data-zoom=".74" aria-label="Zoom in">+</button><button data-fit aria-pressed="false" title="Show full price range">Fit Y</button><button data-reset title="Return to the decision candle">Latest</button></div></div><div class="chart-plot"><canvas class="tape" tabindex="0" role="img" aria-label="Historical candlestick chart. Drag to pan, scroll to zoom, or use left and right arrow keys."></canvas><div class="chart-replay"><span>YEAR IN REVIEW</span><b></b><button type="button">Skip ▸</button></div></div><output class="chart-readout"></output></section>';
+  '<section class="chart-lab"><div class="chart-tools" role="toolbar" aria-label="Chart controls"><div class="ranges"><button data-range="21">1M</button><button data-range="63">3M</button><button data-range="year">1Y</button></div><details class="tool-pocket"><summary>Drawing tools</summary><div class="instruments"><button data-tool="pan" aria-pressed="true" title="Drag to pan">✥ Pan</button><button data-tool="line" aria-pressed="false" title="Tap two points for a trend line">╱ Line</button><button data-tool="level" aria-pressed="false" title="Tap a price to mark a level">─ Level</button><button data-tool="pen" aria-pressed="false" title="Draw a freehand stroke">✎ Freehand</button><button data-undo title="Undo last drawing" disabled>↶ Undo</button></div></details><div class="chart-nav"><button data-zoom="1.35" aria-label="Zoom out">−</button><button data-zoom=".74" aria-label="Zoom in">+</button><button data-fit aria-pressed="false" title="Show full price range">Fit Y</button><button data-reset title="Return to the decision candle">Latest</button></div></div><div class="chart-plot"><canvas class="tape" tabindex="0" role="img" aria-label="Historical candlestick chart. Drag to pan, scroll to zoom, or use left and right arrow keys."></canvas><div class="chart-replay"><span>YEAR IN REVIEW</span><b></b><button type="button">Skip ▸</button></div></div><output class="chart-readout"></output></section>';
 export function createChart(host, known, sealed, onSkip) {
   const canvas = host.querySelector("canvas"),
     g = canvas.getContext("2d"),
@@ -257,6 +257,11 @@ export function createChart(host, known, sealed, onSkip) {
     }
     if (b.dataset.tool) {
       tool = b.dataset.tool;
+      const pocket = host.querySelector(".tool-pocket");
+      pocket.open = false;
+      pocket.querySelector("summary").textContent =
+        tool === "pan" ? "Drawing tools" : "Tool: " + b.textContent.trim();
+      pocket.querySelector("summary").focus({ preventScroll: true });
       draft = null;
       anchor = null;
       canvas.dataset.tool = tool;

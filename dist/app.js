@@ -1,3 +1,5 @@
+import { bulletin } from "./bulletin.js";
+let activeBoard;
 import { createDescentEngine } from "./vendor/descent.js";
 import { newsTile, tutorial } from "./desk.js";
 import { chartMarkup, createChart } from "./explorer.js";
@@ -116,6 +118,8 @@ function setPhase(v) {
   phase = root.dataset.phase = v;
 }
 function clearFlow() {
+  activeBoard?.destroy();
+  activeBoard = null;
   clearInterval(clockId);
   clockId = 0;
   cancelAnimationFrame(animation);
@@ -157,7 +161,7 @@ function home() {
       ? "DAILY RECEIPT"
       : prior
         ? "RESUME DAILY"
-        : "BEGIN DAILY") +
+        : "PLAY DAILY") +
     ' ▼</button></div><div class="ds-intro-meta"><span>' +
     date +
     " UTC · " +
@@ -253,19 +257,32 @@ function round() {
     }
     setPhase("briefing");
     $(".trading-floor").hidden = true;
-    const sheet = document.createElement("section");
-    sheet.className = "monthly-brief";
-    sheet.setAttribute("aria-label", label + " market news");
-    sheet.innerHTML =
-      '<div class="wire-edition"><span class="wire-stamp">MARKET WIRE</span><h1>' +
-      label +
-      '</h1><div class="brief-stories">' +
-      run.news[current].map((n) => newsTile(n, miniDate, esc)).join("") +
-      '</div><button type="button">Open chart ▸</button></div>';
-    controls.append(sheet);
-    const button = sheet.querySelector("button");
-    button.onclick = ready;
-    if (!panel.open) button.focus({ preventScroll: true });
+    const floor = $(".trading-floor"),
+      items = run.news[current];
+    const words = items.reduce(
+      (n, item) => n + item.title.trim().split(/\s+/).length,
+      0,
+    );
+    activeBoard = bulletin({
+      host: controls,
+      title: label,
+      stories: items.map((n) => newsTile(n, miniDate, esc)).join(""),
+      duration: Math.max(6500, 1800 + words * 280),
+      blocked: () => panel.open,
+      prepare() {
+        floor.hidden = false;
+        floor.inert = true;
+        explorer.ready();
+      },
+      onDone() {
+        activeBoard = null;
+        floor.inert = false;
+        ready();
+        const h = floor.querySelector("h1");
+        h.tabIndex = -1;
+        if (!panel.open) h.focus({ preventScroll: true });
+      },
+    });
     engine.printTick();
   }
   explorer = createChart(
@@ -519,13 +536,17 @@ function finish() {
 function menu() {
   freeze();
   panel.innerHTML =
-    '<header><h2 id="panel-title">Market break</h2><button class="close" data-act="close" aria-label="Close">×</button></header><div class="panel-body"><p>Watch the opening replay, read the monthly wire, then call the month-end close against the decision candle. Drag to pan. Scroll or pinch to zoom. Use Line to connect two prices, Level to mark a price, or Freehand to sketch. Each session’s candle shows open, high, low and close. Green closed above its open. Red closed below.</p><p>You get 30 seconds per call. A correct call earns 100 points. Flat closes credit either direction.</p><button data-act="learn" class="learn">▷ Practice a call</button><label><input type="checkbox" id="relaxed" ' +
+    '<header><h2 id="panel-title">Market break</h2><button class="close" data-act="close" aria-label="Close">×</button></header><div class="panel-body"><p>Read the bulletin. Then choose whether the stock will close above or below the marked price. Each correct call earns 100 points.</p><button data-act="learn" class="learn">▷ Practice a call</button><label><input type="checkbox" id="relaxed" ' +
     (read("relaxed") ? "checked" : "") +
-    '> Untimed reading</label><p>Keyboard: ↑ or W for UP, ↓ or S for DOWN. P pauses.</p></div><footer><button class="quiet" data-act="home">Opening bell</button><button class="primary" data-act="close">Resume</button></footer>';
+    '> Untimed predictions</label><p>Keyboard: ↑ or W for UP, ↓ or S for DOWN. P pauses.</p></div><footer><button class="quiet" data-act="home">Back to home</button><button class="primary" data-act="close">Resume</button></footer>';
   if (!panel.open) panel.showModal();
+  activeBoard?.sync();
   $("#relaxed").onchange = (e) => write("relaxed", e.target.checked);
 }
-panel.onclose = clock;
+panel.onclose = () => {
+  activeBoard?.sync();
+  clock();
+};
 $("#menu").onclick = menu;
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && phase === "answering" && !panel.open) menu();
@@ -560,6 +581,7 @@ document.addEventListener("click", async (e) => {
   if (a === "learn") {
     freeze();
     tutorial(panel);
+    activeBoard?.sync();
   }
   if (a === "menu") menu();
   if (a === "close") panel.close();

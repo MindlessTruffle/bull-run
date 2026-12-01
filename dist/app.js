@@ -159,6 +159,7 @@ function create(tag, sub) {
   ocean.dataset.streak = "0";
   engine = createDescentEngine(ocean, {
     roundCount: 12,
+    roamingMascot: false,
     tagline: tag,
     subline: sub,
   });
@@ -186,7 +187,7 @@ function home() {
     c.company.toUpperCase() + " / " + c.year + " · 12 calls · 1 min each",
   );
   controls.innerHTML =
-    '<section class="ds-intro"><div class="ds-intro-inner"><button class="learn" data-act="learn">▷ How to play</button><div class="intro-actions"><button class="edit-promo" data-act="endless"><small>After hours</small><span class="sprite"><img src="assets/dividend/mascot.png" alt=""></span>Endless market</button><button class="ds-begin-btn" data-act="daily">▼ ' +
+    '<section class="ds-intro"><div class="ds-intro-inner"><button class="learn" data-act="learn"><img class="ticker-guide" src="assets/dividend/ticker-pal.png" alt=""> How to play</button><div class="intro-actions"><button class="edit-promo" data-act="endless"><small>After hours</small>Endless market</button><button class="ds-begin-btn" data-act="daily">▼ ' +
     (prior?.results.length === 12
       ? "DAILY RECEIPT"
       : prior
@@ -675,12 +676,12 @@ function finish() {
 }
 function menu() {
   freeze();
-  panel.innerHTML =
-    '<header><h2 id="panel-title">Market break</h2><button class="close" data-act="close" aria-label="Close">×</button></header><div class="panel-body"><p>The cyclist reaches the mailbox after four seconds. Open it to pause and read. Choose whether the stock will close above or below the marked price. Each correct call earns 100 points.</p><button data-act="learn" class="learn">▷ Practice a call</button><label><input type="checkbox" id="relaxed" ' +
-    (read("relaxed") ? "checked" : "") +
-    '> Untimed predictions</label><p>Keyboard: ↑ or W for UP, ↓ or S for DOWN. P pauses.</p></div><footer><button class="quiet" data-act="home">Back to home</button><button class="primary" data-act="close">Resume</button></footer>';
+  const homeScreen = phase === "intro";
+  panel.innerHTML = `<section class="pause-sheet"><h2 id="panel-title">${homeScreen ? "Settings" : "Paused"}</h2>
+    <button class="primary" data-act="close" autofocus>${homeScreen ? "Done" : "Resume"}</button>
+    <label><input type="checkbox" id="relaxed" ${read("relaxed") ? "checked" : ""}> Untimed play</label>
+    ${homeScreen ? "" : '<button class="quiet" data-act="home">Back to home</button>'}</section>`;
   if (!panel.open) panel.showModal();
-
   $("#relaxed").onchange = (e) => write("relaxed", e.target.checked);
 }
 panel.onclose = () => {
@@ -694,15 +695,24 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("pagehide", freeze);
 document.addEventListener("keydown", (e) => {
-  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || phase !== "answering")
+  if (
+    e.repeat ||
+    e.ctrlKey ||
+    e.metaKey ||
+    e.altKey ||
+    practicing ||
+    e.defaultPrevented
+  )
     return;
-  if (practicing) return;
-  if (e.code === "KeyP") {
+  if (
+    (e.key === "Escape" || e.code === "KeyP") &&
+    ["answering", "news", "feedback", "preview"].includes(phase)
+  ) {
     e.preventDefault();
     panel.open ? panel.close() : menu();
     return;
   }
-  if (panel.open || practicing) return;
+  if (panel.open || phase !== "answering") return;
   const dir = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down" }[
     e.code
   ];

@@ -8,8 +8,26 @@ const dateLabel = (d) =>
     year: "2-digit",
     timeZone: "UTC",
   });
-export const chartMarkup =
-  '<section class="chart-lab"><div class="chart-tools" role="toolbar" aria-label="Chart controls"><div class="ranges"><button data-range="21">1M</button><button data-range="63">3M</button><button data-range="year">1Y</button></div><div class="instruments"><button data-tool="pan" aria-pressed="true" title="Drag to pan">✥ Pan</button><button data-tool="line" aria-pressed="false" title="Tap two points for a trend line">╱ Line</button><button data-tool="level" aria-pressed="false" title="Tap a price to mark a level">─ Level</button><button data-tool="pen" aria-pressed="false" title="Draw a freehand stroke">✎ Pen</button><button data-undo title="Undo last drawing" disabled>↶ Undo</button></div><div class="chart-nav"><button data-zoom="1.35" aria-label="Zoom out">−</button><button data-zoom=".74" aria-label="Zoom in">+</button><button data-fit aria-pressed="true" title="Show full price range">Fit Y</button><button data-reset title="Return to the decision candle">Latest</button></div></div><div class="chart-plot"><canvas class="tape" tabindex="0" role="img" aria-label="Historical candlestick chart. Drag to pan, scroll to zoom, or use left and right arrow keys."></canvas><div class="chart-replay"><span>YEAR IN REVIEW</span><b></b><button type="button">Skip ▸</button></div></div><output class="chart-readout"></output></section>';
+function toolIcon(name) {
+  return `<img class="tool-icon" alt="" src="assets/dividend/${name}.png">`;
+}
+export const chartMarkup = `<section class="chart-lab">
+  <div class="chart-tools" role="toolbar" aria-label="Chart controls">
+    <div class="ranges"><button data-range="21">1M</button><button data-range="63">3M</button><button data-range="year">1Y</button></div>
+    <div class="instruments">
+      <button data-tool="pan" aria-label="Pan" aria-pressed="true" title="Drag to pan">${toolIcon("pan")}</button>
+      <button data-tool="line" aria-label="Trend line" aria-pressed="false" title="Trend line: connect two points">${toolIcon("line")}</button>
+      <button data-tool="level" aria-label="Price level" aria-pressed="false" title="Mark a price level">${toolIcon("level")}</button>
+      <button data-tool="pen" aria-label="Freehand pen" aria-pressed="false" title="Draw freehand">${toolIcon("pen")}</button>
+      <button data-undo aria-label="Undo drawing" title="Undo last drawing" disabled>${toolIcon("undo")}</button>
+    </div>
+    <div class="chart-nav">
+      <button data-zoom="1.35" aria-label="Zoom out" title="Zoom out">${toolIcon("zoom-out")}</button>
+      <button data-zoom=".74" aria-label="Zoom in" title="Zoom in">${toolIcon("zoom-in")}</button>
+      <button data-fit aria-pressed="true" title="Fit price range">Fit Y</button>
+      <button data-reset aria-label="Latest candle" title="Return to latest candle">${toolIcon("latest")}</button>
+    </div>
+  </div><div class="chart-plot"><canvas class="tape" tabindex="0" role="img" aria-label="Historical candlestick chart. Drag to pan, scroll to zoom, or use left and right arrow keys."></canvas><div class="chart-replay"><span>YEAR IN REVIEW</span><b></b><button type="button">Skip ▸</button></div></div><output class="chart-readout"></output></section>`;
 export function createChart(host, known, sealed, onSkip) {
   const canvas = host.querySelector("canvas"),
     g = canvas.getContext("2d"),
@@ -39,7 +57,7 @@ export function createChart(host, known, sealed, onSkip) {
     pointers = new Map();
   function bounds() {
     count = clamp(count, 10, total);
-    end = clamp(end, count, Math.min(total, known.length + count - 1));
+    end = clamp(end, count, cut + 0.5 + count / 2);
   }
   function draw() {
     const w = canvas.clientWidth,
@@ -130,7 +148,8 @@ export function createChart(host, known, sealed, onSkip) {
     if (!playing && end > cut) {
       const boundary = x(cut) + step / 2;
       g.fillStyle = "#0b161949";
-      g.fillRect(boundary, 0, right - boundary, bottom);
+      const sealedEdge = Math.min(right, x(total - 0.5));
+      g.fillRect(boundary, 0, sealedEdge - boundary, bottom);
       line(boundary, 0, boundary, bottom, "#f0ca80aa", [3, 4]);
       line(
         left,
@@ -140,10 +159,10 @@ export function createChart(host, known, sealed, onSkip) {
         "#e4bb75aa",
         [4, 4],
       );
-      if (shown === known.length && right - boundary > 42) {
+      if (shown === known.length && sealedEdge - boundary > 42) {
         g.fillStyle = "#c8cbbd";
         g.textAlign = "center";
-        g.fillText("SEALED", (boundary + right) / 2, top + 14);
+        g.fillText("SEALED", (boundary + sealedEdge) / 2, top + 14);
       }
     }
     for (let i = lo; i < hi; i++) {
@@ -224,12 +243,15 @@ export function createChart(host, known, sealed, onSkip) {
             b[3].toFixed(2) +
             "   C " +
             b[4].toFixed(2)
-          : "Unrevealed sessions";
+          : index < total
+            ? "Unrevealed sessions"
+            : "Chart space";
   }
   function latest() {
     yShift = 0;
     count = Math.min(63 + sealed, total);
     end = total;
+    bounds();
     hover = null;
     draw();
   }
@@ -246,7 +268,7 @@ export function createChart(host, known, sealed, onSkip) {
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   }
   function coord(p) {
-    return { i: clamp(view.index(p.x), 0, total - 1), p: view.price(p.y) };
+    return { i: Math.max(0, view.index(p.x)), p: view.price(p.y) };
   }
   function interactive() {
     return !playing && !locked && !!view;
@@ -263,6 +285,7 @@ export function createChart(host, known, sealed, onSkip) {
           ? total
           : Math.min(total, +b.dataset.range + sealed);
       end = total;
+      bounds();
       hover = null;
     }
     if (b.dataset.tool) {
@@ -407,7 +430,9 @@ export function createChart(host, known, sealed, onSkip) {
       draw();
     } else if (e.key === "+" || e.key === "-")
       zoom(e.key === "+" ? 0.75 : 1.35);
-    else if (e.key === "Escape") {
+    else if (e.key === "Escape" && (anchor || draft)) {
+      e.preventDefault();
+      draft = null;
       anchor = null;
       draw();
     }

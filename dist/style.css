@@ -2968,3 +2968,28 @@ body,
   75%{transform:scale(1.025)}
  }
 }
+.ds-root .ds-mascot[hidden] {display:none!important}
+.ds-root .learn:has(.ticker-guide) {display:inline-flex;gap:8px;align-items:center;min-height:40px;padding:3px 12px 3px 5px}
+.ticker-guide {width:32px;height:32px;image-rendering:pixelated}
+.trading-floor .chart-tools {display:flex;gap:3px;align-items:center;flex-wrap:nowrap}
+.trading-floor .chart-tools > div {gap:0}
+.trading-floor .chart-tools button {display:inline-grid;place-items:center;min-width:30px;min-height:32px;padding:3px 4px;font-size:16px}
+.trading-floor .chart-tools .tool-icon {width:17px;height:17px;object-fit:contain;image-rendering:pixelated;pointer-events:none}
+.trading-floor .chart-tools button[data-fit] {min-width:36px}
+@media(pointer:coarse){.trading-floor .chart-tools button {min-height:40px}}
+@media(max-width:400px) and (min-width:370px){
+ .trading-floor .chart-tools button {min-width:28px;padding-inline:2px}
+}
+@media(max-width:369px){
+ .trading-floor .chart-tools {display:grid;grid-template-columns:auto auto;gap:2px 4px}
+ .trading-floor .chart-tools .instruments {justify-content:center}
+ .trading-floor .chart-tools button {min-height:34px;min-width:32px}
+}
+#panel:has(.pause-sheet) {width:min(275px,calc(100vw - 32px));padding:0}
+.pause-sheet {display:grid;gap:10px;padding:22px;color:#f5ead2;font:22px VT323,monospace}
+.pause-sheet h2 {margin:0 0 4px;font:32px/1 VT323,monospace}
+.pause-sheet button,.pause-sheet label {display:flex;align-items:center;justify-content:center;min-height:40px;font:21px VT323,monospace}
+.pause-sheet .primary {background:#a8e5bf;color:#192b22}
+.pause-sheet .quiet {background:transparent;color:#d7dedb;border:1px solid #56666b}
+.pause-sheet label {gap:8px;color:#d5ddd8;cursor:pointer}
+.pause-sheet input {width:16px;height:16px;margin:0;accent-color:#a8e5bf}

@@ -22,6 +22,7 @@ jobs:
           stylesheet="style.${GITHUB_SHA}.css"
           script="app.${GITHUB_SHA}.js"
           cp app.js "$script"
+          sed -i -E "s@(from \"[^\"]+\.js)\"@\1?v=${GITHUB_SHA}\"@g" "$script" desk.js
           sed -i "s|src=\"app.js\"|src=\"$script\"|" index.html
           cp style.css "$stylesheet"
           sed -i "s|href=\"style.css\"|href=\"$stylesheet\"|" index.html

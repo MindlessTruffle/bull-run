@@ -717,6 +717,7 @@ let x = {
 
 export function createDescentEngine(e, n = {}) {
   const roundCount = n.roundCount || 7;
+  const roamingMascot = n.roamingMascot !== false;
   let s = n.theme ?? x,
     o = "cinema" === s.world,
     c = s.copy,
@@ -798,6 +799,7 @@ export function createDescentEngine(e, n = {}) {
     J = e.querySelector(".ds-dots"),
     Q = e.querySelector(".ds-prompt-count");
   {
+    z.hidden = !roamingMascot;
     let t = e.querySelector(".ds-title");
     if (
       ("DAILY DIVIDEND".split("").forEach((e, r) => {
@@ -1389,7 +1391,7 @@ export function createDescentEngine(e, n = {}) {
                 }
               }
             }
-            if (ez) {
+            if (roamingMascot && ez) {
               let t, r;
               ("follow" === eV && eE
                 ? ((t = T() + eC), (r = ey(eL)))
@@ -1547,6 +1549,7 @@ export function createDescentEngine(e, n = {}) {
               })());
           })(l, r),
           (function (t, r) {
+            if (!roamingMascot) return;
             let l;
             if ((eZ && !eZ.isConnected && e1(), eX))
               l = {

@@ -231,9 +231,10 @@ function round() {
     esc(issue.symbol) +
     " · " +
     (current + 1) +
-    " / 12" +
+    " / 12 · " +
+    issue.year +
     "</span><h1>" +
-    label +
+    monthName(current) +
     '</h1></div></header><div class="year-route" aria-label="Month ' +
     (current + 1) +
     ' of 12">' +
@@ -498,12 +499,27 @@ function call(choice) {
     leaf.className = "calendar-turn";
     leaf.setAttribute("aria-hidden", "true");
     const nextLabel = current === 11 ? "Year closed" : monthName(current + 1);
+    leaf.dataset.season = wallStreetSeason(Math.min(current + 1, 11));
+    const letters = Array.from(
+      nextLabel,
+      (letter, i) =>
+        '<i style="--letter:' +
+        i +
+        '">' +
+        (letter === " " ? "&nbsp;" : letter) +
+        "</i>",
+    ).join("");
     leaf.innerHTML =
       "<small>" +
       (current === 11 ? issue.year : "NEXT BELL") +
-      "</small><span>" +
-      nextLabel +
-      "</span>";
+      '</small><span class="month-letters">' +
+      letters +
+      '</span><div class="season-fx">' +
+      Array.from(
+        { length: 9 },
+        (_, i) => '<b style="--n:' + i + ";left:" + (8 + i * 10) + '%"></b>',
+      ).join("") +
+      "</div>";
     card.append(leaf);
   }, 1330);
   advance = setTimeout(next, 2400);

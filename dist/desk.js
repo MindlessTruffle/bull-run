@@ -1,4 +1,4 @@
-import { bulletin } from "./bulletin.js";
+import { chartMarkup, createChart } from "./explorer.js";
 const art = "assets/dividend/";
 const important =
   /\b(?:S&P 500|Kindle(?: Fire HD| DX)?|iPhone(?: [\dA-Z]+)?|iPad(?: Air| Pro)?|App Store|AWS|AmazonWireless|Roku|Microsoft|Windows|Apple Watch|MacBook Pro|Apple Pay|Android|sales|preorders|earnings|revenue|profit|dividend|on-demand|demand|guidance|stock|launch(?:es)?|quarterly|records?|gains?|loses?|falls?|climbs?|cloud|acqui\w+|\d+(?:[.,]\d+)*(?:%| billion| million)?)/gi;
@@ -46,71 +46,76 @@ export function newsTile(n, date, esc) {
     "</p></div></article>"
   );
 }
-export function tutorial(panel, daily = false) {
-  const values = [30, 38, 34, 45, 53, 49, 58, 67, 77],
-    cutoff = 5;
-  const candles = values
-    .map(
-      (v, i) =>
-        '<i aria-hidden="true" class="demo-candle ' +
-        (i > cutoff ? "future " : "") +
-        (v < (values[i - 1] || 0) ? "red" : "") +
-        '" style="--x:' +
-        i +
-        ";--bottom:" +
-        v +
-        "%;--delay:" +
-        i * 0.075 +
-        's"></i>',
-    )
-    .join("");
-  panel.innerHTML =
-    '<header><h2 id="panel-title">Practice round</h2><button class="skip-tutorial" data-act="close" aria-label="Skip tutorial">Skip tutorial</button></header><div class="practice-stage"><section class="candle-guide" hidden><span class="practice-step">2 / 4 · Read a candle</span><h3>One candle, one trading day</h3><div class="candle-pair"><figure><figcaption>Green · rose</figcaption><div class="candle-figure"><i></i><span>High $13</span><span>Close $12</span><span>Open $10</span><span>Low $9</span></div></figure><figure><figcaption>Red · fell</figcaption><div class="candle-figure fall"><i></i><span>High $13</span><span>Open $12</span><span>Close $10</span><span>Low $9</span></div></figure></div><p>The body connects open and close. The wick reaches the day’s high and low.</p><button class="try-call">Try a practice call ▸</button></section><div class="lesson" hidden><span class="practice-step">3 / 4 · Make your call</span><div class="demo-chart" role="img" aria-label="Example price chart with the call marked at ten dollars">' +
-    candles +
-    '<b>$10</b></div><p aria-live="polite">Will it close above or below $10?</p><div class="demo-actions"><button data-demo="down">▼ Down</button><button data-demo="up">▲ Up</button></div></div></div>';
-  if (!panel.open) panel.showModal();
-  const stage = panel.querySelector(".practice-stage"),
-    lesson = stage.querySelector(".lesson"),
-    guide = stage.querySelector(".candle-guide");
-  guide.querySelector("button").onclick = () => {
-    guide.hidden = true;
-    lesson.hidden = false;
-    lesson.querySelector("button").focus({ preventScroll: true });
-  };
-  const board = bulletin({
-    host: stage,
-    title: "Read the news",
-    stories:
-      '<article class="story"><img src="assets/dividend/warehouse.png" alt=""><div><span class="dateline">Practice company</span><p>New orders <mark>double</mark>.</p></div></article>',
-    duration: 3200,
-    prepare() {
-      guide.hidden = false;
-    },
-    onDone() {
-      guide.querySelector("button")?.focus({ preventScroll: true });
-    },
+export function tutorial(root, onExit, daily) {
+  const focus = document.activeElement;
+  const scene = document.createElement("section");
+  scene.className = "floor-practice";
+  scene.setAttribute("aria-label", "Practice on the trading floor");
+  scene.innerHTML = `<header><div><small>OPENING BELL · PRACTICE</small><h1>Read the tape</h1></div><button class="skip-tutorial">Skip tutorial</button></header>
+  <div class="candle-key"><i></i><span><b>Body</b> Open to close<br><b>Wick</b> High to low</span><span class="color-key">Green rises<br><em>Red falls</em></span></div>
+  ${chartMarkup}
+  <footer><h2 aria-live="polite">Will it close above $10?</h2><div><button data-demo="down">▼ Down</button><button data-demo="up">▲ Up</button></div></footer>`;
+  const siblings = [...root.children].filter((el) => !el.inert);
+  siblings.forEach((el) => (el.inert = true));
+  root.append(scene);
+  const closes = [
+    8.2, 8.6, 8.4, 8.9, 9.2, 9, 9.5, 9.7, 9.4, 10, 10.3, 10.1, 10.6,
+  ];
+  const bars = closes.map((close, i) => {
+    const open = closes[i - 1] ?? 8;
+    return [
+      "2000-01-" + String(i + 1).padStart(2, "0"),
+      open,
+      Math.max(open, close) + 0.18,
+      Math.min(open, close) - 0.16,
+      close,
+    ];
   });
-  const cleanup = () => board.destroy();
-  panel.addEventListener("close", cleanup, { once: true });
-  for (const button of lesson.querySelectorAll("[data-demo]"))
-    button.onclick = () => {
-      const hit = button.dataset.demo === "up";
-      lesson.classList.add("played");
-      lesson.querySelector(".practice-step").textContent =
-        "4 / 4 · Closing bell";
-      lesson.querySelector("p").textContent = hit
-        ? "It closed above $10. +100 points."
-        : "It closed above $10. That was an UP month.";
-      const actions = lesson.querySelector(".demo-actions");
-      actions.innerHTML =
-        '<button class="retry">Replay</button><button data-act="close">' +
-        (daily ? "Start daily ▸" : "Done ✓") +
-        "</button>";
-      actions.firstElementChild.onclick = () => {
-        panel.removeEventListener("close", cleanup);
-        cleanup();
-        tutorial(panel, daily);
-      };
-      actions.lastElementChild.focus();
-    };
+  const chart = createChart(
+    scene.querySelector(".chart-lab"),
+    bars.slice(0, 10),
+    3,
+    () => {},
+  );
+  chart.ready();
+  const skip = scene.querySelector(".skip-tutorial");
+  let timers = [];
+  function leave() {
+    timers.forEach(clearTimeout);
+    document.removeEventListener("keydown", key);
+    chart.destroy();
+    scene.remove();
+    siblings.forEach((el) => (el.inert = false));
+    focus?.focus();
+    onExit();
+  }
+  function key(e) {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      leave();
+    }
+  }
+  document.addEventListener("keydown", key);
+  skip.onclick = leave;
+  skip.focus();
+  scene.querySelector("footer").onclick = (e) => {
+    if (e.target.closest("[data-start]")) {
+      leave();
+      return;
+    }
+    const btn = e.target.closest("[data-demo]");
+    if (!btn) return;
+    chart.lock();
+    for (let i = 1; i <= 3; i++)
+      timers.push(
+        setTimeout(() => chart.reveal(bars.slice(10, 10 + i)), i * 110),
+      );
+    scene.querySelector("footer h2").textContent =
+      (btn.dataset.demo === "up" ? "Bullseye! " : "It rose. ") + "$10 → $10.60";
+    const action = document.createElement("button");
+    action.dataset.start = "";
+    action.textContent = daily ? "Start daily" : "Back to game";
+    btn.parentElement.replaceChildren(action);
+    action.focus();
+  };
 }

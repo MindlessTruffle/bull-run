@@ -1,5 +1,4 @@
-import { bulletin } from "./bulletin.js";
-let activeBoard;
+let practicing = false;
 import { createDescentEngine } from "./vendor/descent.js";
 import { newsTile, tutorial } from "./desk.js";
 import { chartMarkup, createChart } from "./explorer.js";
@@ -118,8 +117,6 @@ function setPhase(v) {
   phase = root.dataset.phase = v;
 }
 function clearFlow() {
-  activeBoard?.destroy();
-  activeBoard = null;
   clearInterval(clockId);
   clockId = 0;
   cancelAnimationFrame(animation);
@@ -147,6 +144,7 @@ function create(tag, sub) {
 }
 function home() {
   run = null;
+  delete root.dataset.quarter;
   setPhase("intro");
   const date = today(),
     prior = read(key("daily", date)),
@@ -198,10 +196,34 @@ function round() {
   const m = issue.months[current],
     cut = m.bars[m.cutoff],
     label = monthName(current) + " " + issue.year;
+  const quarter = Math.floor(current / 3);
+  const chapters = [
+    "Opening bell",
+    "Finding momentum",
+    "The long run",
+    "Closing stretch",
+  ];
+  root.dataset.quarter = String(quarter);
+  const route = Array.from(
+    { length: 12 },
+    (_, i) =>
+      '<i class="' +
+      (i < current
+        ? run.results[i].points
+          ? "up"
+          : "down"
+        : i === current
+          ? "here"
+          : "") +
+      '"></i>',
+  ).join("");
   engine.descendToRound(current, label, 350);
   controls.innerHTML =
     '<section class="trading-floor"><header class="month-head"><div><span class="eyebrow">' +
-    esc(mode === "daily" ? "DAILY EDITION" : "AFTER HOURS") +
+    "Q" +
+    (quarter + 1) +
+    " · " +
+    chapters[quarter] +
     " / " +
     issue.symbol +
     "</span><h1>" +
@@ -210,13 +232,28 @@ function round() {
     miniDate(cut[0]) +
     " CLOSE</span><strong>" +
     price(cut[4]) +
-    "</strong></div></header>" +
+    '</strong></div></header><div class="year-route" aria-label="Month ' +
+    (current + 1) +
+    ' of 12">' +
+    route +
+    '</div><nav class="floor-tabs" aria-label="Trading floor"><button data-view="chart" aria-pressed="true">Chart</button><button data-view="news" aria-pressed="false">News</button></nav>' +
     chartMarkup +
-    '<details class="news-drawer"><summary>▤ Market wire · ' +
-    run.news[current].length +
-    '</summary><div class="stories">' +
-    run.news[current].map((n) => newsTile(n, miniDate, esc)).join("") +
-    '</div></details><div class="command"><div class="decision"><span class="question">Month-end close: above or below ' +
+    '<section class="news-room" aria-label="News archive" hidden><h2>Market wire</h2>' +
+    run.news
+      .slice(0, current + 1)
+      .map(
+        (items, i) =>
+          "<section><h3>" +
+          monthName(i) +
+          " " +
+          issue.year +
+          "</h3>" +
+          items.map((n) => newsTile(n, miniDate, esc)).join("") +
+          "</section>",
+      )
+      .reverse()
+      .join("") +
+    '</section><div class="command"><div class="decision"><span class="question">Month-end close vs. ' +
     price(cut[4]) +
     '?</span><div class="call-controls"><button data-act="down" disabled>▼ DOWN</button><button data-act="up" disabled>▲ UP</button></div></div><div class="timebox"><span class="ds-time-digits">30</span><span>SEC</span></div><div class="ds-fuse"><div class="ds-fuse-fill"></div></div></div></section>';
   const date = new Date(cut[0] + "T12:00:00Z");
@@ -231,10 +268,10 @@ function round() {
   remaining = run.remaining;
   save();
   function ready() {
-    if (phase !== "preview" && phase !== "briefing") return;
-    controls.querySelector(".monthly-brief")?.remove();
+    if (phase !== "preview") return;
+
     $(".trading-floor").hidden = false;
-    run.readMonth = current;
+    run.openingSeen = true;
     save();
     cancelAnimationFrame(animation);
     clearTimeout(hold);
@@ -246,53 +283,14 @@ function round() {
     if (document.hidden && !panel.open) menu();
     else clock();
   }
-  function brief() {
-    if (phase !== "preview") return;
-    clearFlow();
-    run.openingSeen = true;
-    save();
-    if (run.readMonth === current) {
-      ready();
-      return;
-    }
-    setPhase("briefing");
-    $(".trading-floor").hidden = true;
-    const floor = $(".trading-floor"),
-      items = run.news[current];
-    const words = items.reduce(
-      (n, item) => n + item.title.trim().split(/\s+/).length,
-      0,
-    );
-    activeBoard = bulletin({
-      host: controls,
-      title: label,
-      stories: items.map((n) => newsTile(n, miniDate, esc)).join(""),
-      duration: Math.max(6500, 1800 + words * 280),
-      blocked: () => panel.open,
-      prepare() {
-        floor.hidden = false;
-        floor.inert = true;
-        explorer.ready();
-      },
-      onDone() {
-        activeBoard = null;
-        floor.inert = false;
-        ready();
-        const h = floor.querySelector("h1");
-        h.tabIndex = -1;
-        if (!panel.open) h.focus({ preventScroll: true });
-      },
-    });
-    engine.printTick();
-  }
   explorer = createChart(
     $(".chart-lab"),
     known,
     m.bars.length - m.cutoff - 1,
-    brief,
+    ready,
   );
   if (current !== 0 || run.openingSeen) {
-    brief();
+    ready();
     return;
   }
   const duration = matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -307,10 +305,17 @@ function round() {
   }
   explorer.replay(duration === 300 ? 1 : 0);
   animation = requestAnimationFrame(playback);
-  hold = setTimeout(brief, duration);
+  hold = setTimeout(ready, duration);
 }
 function clock() {
-  if (phase !== "answering" || panel.open || document.hidden || clockId) return;
+  if (
+    phase !== "answering" ||
+    practicing ||
+    panel.open ||
+    document.hidden ||
+    clockId
+  )
+    return;
   anchor = performance.now();
   base = remaining;
   const relaxed = read("relaxed") === true;
@@ -347,7 +352,7 @@ function call(choice) {
   if (clockId && performance.now() - anchor >= base) choice = null;
   clearFlow();
   explorer.lock();
-  $(".news-drawer").open = false;
+  $(".floor-tabs").inert = true;
   setPhase("feedback");
   engine.setUrgency(0);
   const m = issue.months[current],
@@ -357,6 +362,7 @@ function call(choice) {
   const hit = !!choice && (choice === direction || direction === "flat"),
     points = hit ? 100 : 0,
     pct = 100 * (end / start - 1);
+  $(".year-route .here").classList.add(hit ? "up" : "down");
   const result = {
     choice,
     direction,
@@ -448,18 +454,18 @@ function call(choice) {
     $(".ds-landed .tpts").textContent = "+" + points + " PTS";
     const stamp = document.createElement("strong");
     stamp.className = "settlement " + (hit ? "paid" : "closed");
-    stamp.textContent = hit
-      ? streak() > 1
-        ? "STREAK ×" + streak()
-        : "+100 PTS"
-      : "CLOSED";
+    stamp.textContent =
+      (current % 3 === 2
+        ? "Q" + (Math.floor(current / 3) + 1) + " COMPLETE · "
+        : "") +
+      (hit ? (streak() > 1 ? "STREAK ×" + streak() : "+100 PTS") : "CLOSED");
     card.append(stamp);
   }, 1330);
   advance = setTimeout(next, 2400);
 }
 function next() {
   if (phase !== "feedback") return;
-  if (panel.open || document.hidden) {
+  if (practicing || panel.open || document.hidden) {
     advance = setTimeout(next, 200);
     return;
   }
@@ -573,32 +579,33 @@ function finish() {
 function menu() {
   freeze();
   panel.innerHTML =
-    '<header><h2 id="panel-title">Market break</h2><button class="close" data-act="close" aria-label="Close">×</button></header><div class="panel-body"><p>Read the bulletin. Then choose whether the stock will close above or below the marked price. Each correct call earns 100 points.</p><button data-act="learn" class="learn">▷ Practice a call</button><label><input type="checkbox" id="relaxed" ' +
+    '<header><h2 id="panel-title">Market break</h2><button class="close" data-act="close" aria-label="Close">×</button></header><div class="panel-body"><p>Check News anytime. Choose whether the stock will close above or below the marked price. Each correct call earns 100 points.</p><button data-act="learn" class="learn">▷ Practice a call</button><label><input type="checkbox" id="relaxed" ' +
     (read("relaxed") ? "checked" : "") +
     '> Untimed predictions</label><p>Keyboard: ↑ or W for UP, ↓ or S for DOWN. P pauses.</p></div><footer><button class="quiet" data-act="home">Back to home</button><button class="primary" data-act="close">Resume</button></footer>';
   if (!panel.open) panel.showModal();
-  activeBoard?.sync();
+
   $("#relaxed").onchange = (e) => write("relaxed", e.target.checked);
 }
 panel.onclose = () => {
-  activeBoard?.sync();
   clock();
 };
 $("#menu").onclick = menu;
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && phase === "answering" && !panel.open) menu();
+  if (!practicing && document.hidden && phase === "answering" && !panel.open)
+    menu();
   else if (!document.hidden) clock();
 });
 window.addEventListener("pagehide", freeze);
 document.addEventListener("keydown", (e) => {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || phase !== "answering")
     return;
+  if (practicing) return;
   if (e.code === "KeyP") {
     e.preventDefault();
     panel.open ? panel.close() : menu();
     return;
   }
-  if (panel.open) return;
+  if (panel.open || practicing) return;
   const dir = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down" }[
     e.code
   ];
@@ -607,7 +614,37 @@ document.addEventListener("keydown", (e) => {
     call(dir);
   }
 });
+function practice(daily = false) {
+  if (practicing) return;
+  practicing = true;
+  freeze();
+  if (panel.open) panel.close();
+  tutorial(
+    root,
+    () => {
+      practicing = false;
+      if (daily) {
+        write("firstDailyTutorial", true);
+        start("daily");
+      } else clock();
+    },
+    daily,
+  );
+}
 document.addEventListener("click", async (e) => {
+  const tab = e.target.closest("[data-view]");
+  if (tab && (phase === "answering" || phase === "news")) {
+    const news = tab.dataset.view === "news";
+    if (news) freeze();
+    setPhase(news ? "news" : "answering");
+    $(".trading-floor").classList.toggle("reading-news", news);
+    $(".news-room").hidden = !news;
+    document
+      .querySelectorAll("[data-view]")
+      .forEach((b) => b.setAttribute("aria-pressed", String(b === tab)));
+    if (!news) clock();
+    return;
+  }
   const a = e.target.closest("[data-act]")?.dataset.act;
   if (!a) return;
   if (a === "home") {
@@ -615,24 +652,12 @@ document.addEventListener("click", async (e) => {
     if (panel.open) panel.close();
     home();
   }
-  if (a === "learn") {
-    freeze();
-    tutorial(panel);
-    activeBoard?.sync();
-  }
+  if (a === "learn") practice();
   if (a === "menu") menu();
   if (a === "close") panel.close();
   if (a === "daily") {
     if (!read("firstDailyTutorial") && !read(key("daily"))) {
-      tutorial(panel, true);
-      panel.addEventListener(
-        "close",
-        () => {
-          write("firstDailyTutorial", true);
-          start("daily");
-        },
-        { once: true },
-      );
+      practice(true);
     } else {
       write("firstDailyTutorial", true);
       start("daily");

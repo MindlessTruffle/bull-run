@@ -2620,3 +2620,76 @@ body,
   outline-offset: 3px;
 }
 @media (max-aspect-ratio: 3/4) { .ds-root[data-phase="intro"] { background-position: center, 83% center; } }
+
+/* One continuous trading floor, with a new skyline light each quarter. */
+.ds-root { --horizon: #254c54; --route-light: #a1e8de; --sky-x: 24%; }
+.ds-root[data-quarter="1"] { --horizon: #51502f; --route-light: #f1d68e; --sky-x: 43%; }
+.ds-root[data-quarter="2"] { --horizon: #514156; --route-light: #e6b1e4; --sky-x: 65%; }
+.ds-root[data-quarter="3"] { --horizon: #344568; --route-light: #abcaff; --sky-x: 87%; }
+.trading-floor,.floor-practice {
+  isolation:isolate;
+  background:linear-gradient(180deg,#202a31fa 0%,#222c34eb 53%,#1f2934ce 80%,#202830f2), url("assets/dividend/exchange.jpg") var(--sky-x) 74% / cover;
+}
+.trading-floor { grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto; overflow:hidden; }
+.trading-floor::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(155deg,var(--horizon),transparent 67%);opacity:.48}
+.ds-root .month-head { grid-row:1;padding:4px max(3vw,14px) 6px;border:0; }
+.ds-root .month-head h1 {font-size:clamp(35px,5vw,68px);line-height:.95}
+.ds-root .month-head .quote {background:transparent}
+.ds-root .month-head .eyebrow {color:var(--route-light);font-size:clamp(16px,2vw,22px)}
+.year-route {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin:0 max(3vw,14px);grid-row:2;}
+.year-route i {height:5px;background:#ffffff26;}
+.year-route i:nth-child(3n):not(:last-child){margin-right:5px}
+.year-route .here {background:var(--route-light);box-shadow:0 0 9px var(--route-light)}
+.year-route .up {background:#74dfa6}.year-route .down {background:#ef9183}
+.floor-tabs {grid-row:3;display:flex;align-items:center;gap:6px;padding:7px max(3vw,14px) 3px}
+.floor-tabs button,.floor-practice button {font:22px VT323,monospace;color:#f4eee2;border:1px solid #75838a;background:#303b44;padding:5px 15px;cursor:pointer}
+.floor-tabs button[aria-pressed=true] {background:var(--route-light);border-color:transparent;color:#182b30}
+.floor-tabs span {margin-left:auto;color:var(--route-light);font-size:22px}
+.trading-floor .chart-lab,.news-room {grid-row:4;grid-column:1;min-height:0}
+.chart-lab,.chart-tools,.chart-readout,.chart-plot,.chart-plot canvas,.trading-floor .tape {background:transparent}
+.chart-tools {border:0;justify-content:start}
+.chart-tools button {min-height:34px;font-size:18px}
+.trading-floor .command {grid-row:5;grid-column:1;background:#222c33ed}
+.trading-floor .call-controls button {min-height:44px}
+.news-room {overflow:auto;overscroll-behavior:contain;padding:0 max(3vw,14px) 22px;color:#f1eadb}
+.news-room h2 {margin:8px 0;font:40px/1 VT323}
+.news-room h3 {margin:8px 0;font:24px VT323;color:var(--route-light)}
+.news-room > section {max-width:900px;margin:auto;border-top:1px solid #62717c;padding:6px 0}
+.news-room .story {margin-bottom:7px;background:#293740;color:#f4eee4}
+.news-room .story p {font-size:clamp(20px,2.2vw,26px);color:inherit}
+.news-room .story mark {color:#ffe2a0;background:#4a4336}
+.reading-news .chart-lab,.reading-news .command,.news-room[hidden]{display:none}
+.ds-root:not([data-phase=intro]) .ds-dots {visibility:hidden}
+.floor-practice {position:absolute;inset:0;z-index:1000;color:#faf0d9;font:22px VT323,monospace;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;padding:clamp(12px,3vw,38px);gap:8px;box-sizing:border-box;pointer-events:auto}
+.floor-practice header,.floor-practice footer,.candle-key {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.floor-practice small {color:#f1ce8e;letter-spacing:.1em}
+.floor-practice h1,.floor-practice h2 {margin:0;font:clamp(36px,5vw,68px)/1 VT323}
+.floor-practice h2 {font-size:clamp(26px,4vw,44px)}
+.floor-practice .chart-lab {grid-row:3;grid-template-rows:minmax(0,1fr) auto}
+.floor-practice .chart-tools {display:none}
+.floor-practice footer {flex-wrap:wrap}
+.floor-practice footer div {display:flex;gap:8px}
+.floor-practice footer button {min-width:96px;min-height:44px;color:#192a24;background:#99e2bb}
+.floor-practice [data-demo=down]{background:#efa59b}
+.candle-key {justify-content:start;border-block:1px solid #657077;padding:10px 4px;font-size:20px;line-height:1}
+.candle-key i {position:relative;margin:0 10px;width:16px;height:24px;background:#8dedba;box-shadow:0 0 14px #8dedba44}
+.candle-key i::before{content:"";position:absolute;left:7px;top:-8px;width:2px;height:40px;background:#8dedba}
+.color-key {color:#9de7bd;margin-left:auto}.color-key em{color:#f0a398;font-style:normal}
+@media(prefers-reduced-motion:no-preference){
+.month-head h1,.floor-practice h1{animation:floor-step .44s ease-out both}
+.year-route .here,.candle-key i {animation:bell-light 1.4s ease-in-out infinite alternate}
+@keyframes floor-step{from{transform:translateY(10px);opacity:.15}to{transform:translateY(0);opacity:1}}
+@keyframes bell-light{to{filter:brightness(1.35)}}
+}
+@media(max-width:650px){
+.chart-tools {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px;padding:3px 8px}
+.chart-tools .ranges{grid-area:1/1}.chart-tools .chart-nav{grid-area:1/2}.chart-tools .instruments{grid-area:2/1/3/3}
+.chart-tools button {min-height:32px;font-size:17px;padding:2px 5px}.chart-tools .instruments button{flex:1}
+.floor-tabs {padding-block:4px}.floor-tabs button {min-height:36px}
+}
+@media(max-height:450px){
+.month-head h1,.ds-root .month-head h1 {font-size:27px}.floor-tabs button,.chart-tools button {min-height:24px;padding-block:1px}
+.floor-practice {gap:3px;padding:6px 14px}.floor-practice h1 {font-size:32px}.candle-key{padding:5px}.floor-practice footer button{min-height:32px}
+}
+.trading-floor .command .question {font-size:clamp(18px,2vw,25px);line-height:1.05}
+.trading-floor .chart-readout {font-size:clamp(15px,1.4vw,18px)}

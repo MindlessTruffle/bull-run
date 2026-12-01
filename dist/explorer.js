@@ -9,7 +9,7 @@ const dateLabel = (d) =>
     timeZone: "UTC",
   });
 export const chartMarkup =
-  '<section class="chart-lab"><div class="chart-tools" role="toolbar" aria-label="Chart controls"><div class="ranges"><button data-range="21">1M</button><button data-range="63">3M</button><button data-range="year">1Y</button></div><details class="tool-pocket"><summary>Drawing tools</summary><div class="instruments"><button data-tool="pan" aria-pressed="true" title="Drag to pan">✥ Pan</button><button data-tool="line" aria-pressed="false" title="Tap two points for a trend line">╱ Line</button><button data-tool="level" aria-pressed="false" title="Tap a price to mark a level">─ Level</button><button data-tool="pen" aria-pressed="false" title="Draw a freehand stroke">✎ Freehand</button><button data-undo title="Undo last drawing" disabled>↶ Undo</button></div></details><div class="chart-nav"><button data-zoom="1.35" aria-label="Zoom out">−</button><button data-zoom=".74" aria-label="Zoom in">+</button><button data-fit aria-pressed="false" title="Show full price range">Fit Y</button><button data-reset title="Return to the decision candle">Latest</button></div></div><div class="chart-plot"><canvas class="tape" tabindex="0" role="img" aria-label="Historical candlestick chart. Drag to pan, scroll to zoom, or use left and right arrow keys."></canvas><div class="chart-replay"><span>YEAR IN REVIEW</span><b></b><button type="button">Skip ▸</button></div></div><output class="chart-readout"></output></section>';
+  '<section class="chart-lab"><div class="chart-tools" role="toolbar" aria-label="Chart controls"><div class="ranges"><button data-range="21">1M</button><button data-range="63">3M</button><button data-range="year">1Y</button></div><div class="instruments"><button data-tool="pan" aria-pressed="true" title="Drag to pan">✥ Pan</button><button data-tool="line" aria-pressed="false" title="Tap two points for a trend line">╱ Line</button><button data-tool="level" aria-pressed="false" title="Tap a price to mark a level">─ Level</button><button data-tool="pen" aria-pressed="false" title="Draw a freehand stroke">✎ Pen</button><button data-undo title="Undo last drawing" disabled>↶ Undo</button></div><div class="chart-nav"><button data-zoom="1.35" aria-label="Zoom out">−</button><button data-zoom=".74" aria-label="Zoom in">+</button><button data-fit aria-pressed="false" title="Show full price range">Fit Y</button><button data-reset title="Return to the decision candle">Latest</button></div></div><div class="chart-plot"><canvas class="tape" tabindex="0" role="img" aria-label="Historical candlestick chart. Drag to pan, scroll to zoom, or use left and right arrow keys."></canvas><div class="chart-replay"><span>YEAR IN REVIEW</span><b></b><button type="button">Skip ▸</button></div></div><output class="chart-readout"></output></section>';
 export function createChart(host, known, sealed, onSkip) {
   const canvas = host.querySelector("canvas"),
     g = canvas.getContext("2d"),
@@ -24,6 +24,7 @@ export function createChart(host, known, sealed, onSkip) {
     playing = true,
     locked = false,
     fitY = false,
+    yShift = 0,
     tool = "pan",
     hover = null,
     anchor = null,
@@ -72,8 +73,8 @@ export function createChart(host, known, sealed, onSkip) {
       fullMin + span / 2,
       fullMax - span / 2,
     );
-    const min = center - span / 2,
-      max = center + span / 2;
+    const min = center + yShift - span / 2,
+      max = center + yShift + span / 2;
     const x = (i) => left + (i - start + 0.5) * step,
       y = (p) => bottom - ((p - min) / (max - min)) * (bottom - top);
     view = {
@@ -146,7 +147,9 @@ export function createChart(host, known, sealed, onSkip) {
       const b = bars[i],
         cx = x(i),
         body = Math.max(1, step * 0.6);
-      g.fillStyle = b[4] >= b[1] ? "#8ce6a8" : "#f38c84";
+      g.fillStyle = b[4] >= b[1] ? "#93efb3" : "#ff988e";
+      g.shadowColor = b[4] >= b[1] ? "#62e9a28a" : "#ff796982";
+      g.shadowBlur = 5;
       g.fillRect(
         Math.round(cx),
         y(b[2]),
@@ -160,6 +163,7 @@ export function createChart(host, known, sealed, onSkip) {
         Math.max(2, Math.abs(y(b[4]) - y(b[1]))),
       );
     }
+    g.shadowBlur = 0;
     function mark(m) {
       const a = m.a,
         b = m.b;
@@ -219,6 +223,7 @@ export function createChart(host, known, sealed, onSkip) {
           : "Unrevealed sessions";
   }
   function latest() {
+    yShift = 0;
     count = Math.min(63 + sealed, total);
     end = total;
     hover = null;
@@ -248,6 +253,7 @@ export function createChart(host, known, sealed, onSkip) {
     const b = e.target.closest("button");
     if (!b) return;
     if (b.dataset.range) {
+      yShift = 0;
       count =
         b.dataset.range === "year"
           ? total
@@ -257,11 +263,6 @@ export function createChart(host, known, sealed, onSkip) {
     }
     if (b.dataset.tool) {
       tool = b.dataset.tool;
-      const pocket = host.querySelector(".tool-pocket");
-      pocket.open = false;
-      pocket.querySelector("summary").textContent =
-        tool === "pan" ? "Drawing tools" : "Tool: " + b.textContent.trim();
-      pocket.querySelector("summary").focus({ preventScroll: true });
       draft = null;
       anchor = null;
       canvas.dataset.tool = tool;
@@ -275,6 +276,7 @@ export function createChart(host, known, sealed, onSkip) {
     }
     if (b.hasAttribute("data-fit")) {
       fitY = !fitY;
+      yShift = 0;
       b.setAttribute("aria-pressed", String(fitY));
     }
     if (b.dataset.zoom) zoom(+b.dataset.zoom);
@@ -311,7 +313,7 @@ export function createChart(host, known, sealed, onSkip) {
       anchor = null;
       return;
     }
-    drag = { x: p.x, y: p.y, end };
+    drag = { x: p.x, y: p.y, end, yShift, unit: view.price(0) - view.price(1) };
     hover = coord(p);
     if (tool === "line") draft = { type: tool, a: anchor || hover, b: hover };
     if (tool === "level") draft = { type: tool, a: hover };
@@ -336,6 +338,7 @@ export function createChart(host, known, sealed, onSkip) {
       hover = null;
     } else if (drag && tool === "pan") {
       end = drag.end - (p.x - drag.x) / view.step;
+      yShift = drag.yShift + (p.y - drag.y) * drag.unit;
       bounds();
       hover = coord(p);
     } else {

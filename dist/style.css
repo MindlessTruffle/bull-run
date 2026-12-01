@@ -899,8 +899,12 @@ legend {
   --mint: #a6edb6;
   --brass: #e8bc69;
 }
-.ds-root {
-  background: #353a38 url(assets/dividend/exchange.jpg) center/cover no-repeat;
+.ds-root[data-phase="intro"] {
+  background:
+    linear-gradient(180deg, #7863cd48, #f6a0783a 45%, #24565726 78%),
+    url(assets/dividend/exchange.jpg) center/cover no-repeat,
+    #47516b;
+  background-blend-mode: soft-light, normal;
 }
 .ds-root .ds-sea {
   opacity: 0;
@@ -1679,12 +1683,6 @@ legend {
     min-width: 28px;
   }
 }
-.ds-root,
-.ds-root:not([data-phase="intro"]),
-body {
-  background: #000 !important;
-  background-image: none !important;
-}
 .ds-crt,
 .ds-vignette,
 .ds-sea,
@@ -2190,20 +2188,21 @@ body {
   }
 }
 :root {
-  --slate: #202628;
-  --slate-panel: #293134;
-  --slate-edge: #4a5558;
+  --slate: #242b36;
+  --slate-panel: #2c3945;
+  --slate-edge: #526474;
   --type: #eff0e7;
   --muted: #c2ccca;
 }
 body,
-.ds-root,
 .ds-root:not([data-phase="intro"]) {
-  background: var(--slate) !important;
+  background: var(--slate);
 }
-.ds-root .ds-intro,
 .ds-root .ds-done {
   background: var(--slate);
+}
+.ds-root .ds-intro {
+  background: linear-gradient(to bottom, transparent, #222a3ccb 34%, #192c38f2);
 }
 .ds-root .ds-pod,
 .ds-root .ds-begin-btn,
@@ -2538,3 +2537,86 @@ body,
     font-size: 15px;
   }
 }
+/* Sunset hues from the exchange illustration carry into the controls. */
+.ds-root[data-phase="intro"] .ds-title span {
+  color: #fff0bc;
+  text-shadow:
+    2px 3px #3e303f,
+    -1px -1px #594356;
+}
+.ds-root[data-phase="intro"] .ds-title span:nth-child(n + 7) {
+  color: #c6ffe6;
+}
+.ds-root[data-phase="intro"] .ds-tagline {
+  color: #fff1cc !important;
+  text-shadow: 1px 2px 1px #2d2938 !important;
+}
+.ds-root[data-phase="intro"] .ds-begin-btn {
+  background: #8ce7bd !important;
+  color: #142f2b !important;
+  border-color: #c0ffda;
+  box-shadow: inset 0 -3px #5dab94 !important;
+}
+.ds-root[data-phase="intro"] .edit-promo {
+  background: #413350 !important;
+  color: #f7e5ff !important;
+  border-color: #bba0d3;
+}
+.ds-root[data-phase="intro"] .edit-promo small {
+  background: #d6acf0;
+  color: #34203d;
+  border-color: #493154;
+}
+.ds-root[data-phase="intro"] .learn,
+.ds-root[data-phase="intro"] .ds-subline {
+  background: #302e41ed !important;
+  color: #ffe4ab !important;
+  border-color: #c4a56e;
+}
+.ds-root[data-phase="intro"] .ds-intro-meta > span {
+  color: #c8dcd9;
+}
+.ds-root .ds-depth-num {
+  color: #a5e4dc;
+}
+.ds-root .ds-score-num {
+  color: #f0cb89;
+}
+.ds-root .eyebrow {
+  color: #b1dee6;
+}
+.ds-root .quote strong {
+  color: #f4cc91;
+}
+.board-heading > span,
+.report .edition {
+  color: #ffe3a5;
+}
+.brief-stories .story:nth-child(even) {
+  background: #e1efe9;
+  border-color: #a8c7bb;
+}
+.brief-stories .story:nth-child(even) .dateline span {
+  background: #c0dfd4;
+  color: #244b46;
+}
+.report-stats > div:nth-child(2) strong {
+  color: #f3d197;
+}
+.report-stats > div:nth-child(3) strong {
+  color: #d7b7ed;
+}
+.month-cell.lost {
+  background: #48383e;
+  border-color: #86676e;
+}
+.month-cell.won {
+  background: #304d47;
+  border-color: #648c7b;
+}
+.ds-root button:focus-visible,
+.wire-edition button:focus-visible {
+  outline: 3px solid #ffe09c;
+  outline-offset: 3px;
+}
+@media (max-aspect-ratio: 3/4) { .ds-root[data-phase="intro"] { background-position: center, 83% center; } }

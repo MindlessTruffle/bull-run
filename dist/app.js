@@ -1,4 +1,5 @@
 import { createDescentEngine } from "./vendor/descent.js";
+import { newsTile, tutorial } from "./desk.js";
 import { drawTape } from "./tape.js";
 const $ = (s, p = document) => p.querySelector(s);
 const ocean = $("#ocean"),
@@ -147,7 +148,7 @@ function home() {
     c.company.toUpperCase() + " / " + c.year + " · 12 months · 2 minutes",
   );
   controls.innerHTML =
-    '<section class="ds-intro"><div class="ds-intro-inner"><details class="ds-howto"><summary>how to play</summary><ul><li>Read the headlines and daily candles up to the marked close.</li><li>Call whether the last close of the month will be higher or lower.</li><li>Each right call earns 100 points. After December, share your 12 squares.</li></ul></details><div class="intro-actions"><button class="edit-promo" data-act="endless"><small>After hours</small><span class="sprite"><img src="assets/gen/party/puffer-0.png" alt=""></span>Endless market</button><button class="ds-begin-btn" data-act="daily">▼ ' +
+    '<section class="ds-intro"><div class="ds-intro-inner"><button class="learn" data-act="learn">▷ How to play</button><div class="intro-actions"><button class="edit-promo" data-act="endless"><small>After hours</small><span class="sprite"><img src="assets/dividend/mascot.png" alt=""></span>Endless market</button><button class="ds-begin-btn" data-act="daily">▼ ' +
     (prior?.results.length === 12
       ? "DAILY RECEIPT"
       : prior
@@ -184,41 +185,36 @@ function round() {
     cut = m.bars[m.cutoff],
     label = monthName(current) + " " + issue.year;
   engine.descendToRound(current, label, 350);
-  const card = $(".ds-card");
-  card.querySelector(".rnd").textContent =
-    issue.symbol +
-    " / MONTH " +
-    String(current + 1).padStart(2, "0") +
-    " OF 12";
-  card.querySelector(".hint").remove();
-  card.insertAdjacentHTML(
-    "beforeend",
-    '<div class="asof">TAPE THROUGH ' +
-      miniDate(cut[0]).toUpperCase() +
-      " <b>" +
-      price(cut[4]) +
-      '</b></div><canvas class="tape" role="img" aria-label="Daily price candles through ' +
-      cut[0] +
-      '"></canvas><div class="wire"><b>MARKET WIRE</b>' +
-      run.news[current]
-        .map(
-          (n) =>
-            "<div><time>" +
-            miniDate(n.date) +
-            "</time><span>" +
-            esc(n.title) +
-            "</span></div>",
-        )
-        .join("") +
-      '</div><div class="question">Will ' +
-      issue.symbol +
-      " close the month above or below " +
-      price(cut[4]) +
-      "?</div>",
-  );
   controls.innerHTML =
-    '<section class="ds-dock"><div class="ds-dock-inner"><div class="ds-sonar-wrap"><div class="ds-sonar-scope"><div class="ds-sweep"></div></div><div class="ds-time-digits">8</div></div><div class="call-controls"><button data-act="down" disabled>▼ DOWN</button><button data-act="up" disabled>▲ UP</button></div></div><div class="ds-fuse"><div class="ds-fuse-fill"></div></div></section>';
-  drawTape($(".tape"), m, m.cutoff);
+    '<section class="trading-floor"><header class="month-head"><div><span class="eyebrow">' +
+    esc(mode === "daily" ? "DAILY EDITION" : "AFTER HOURS") +
+    " / " +
+    issue.symbol +
+    "</span><h1>" +
+    label +
+    '</h1></div><div class="quote"><span>' +
+    miniDate(cut[0]) +
+    " CLOSE</span><strong>" +
+    price(cut[4]) +
+    '</strong></div></header><canvas class="tape" role="img" aria-label="Historical ' +
+    issue.symbol +
+    " candles through " +
+    cut[0] +
+    '"></canvas><aside class="bulletins"><h2>Market wire</h2><div class="stories">' +
+    run.news[current].map((n) => newsTile(n, miniDate, esc)).join("") +
+    '</div></aside><div class="command"><div class="decision"><span class="question">Month-end close: above or below ' +
+    price(cut[4]) +
+    '?</span><div class="call-controls"><button data-act="down" disabled>▼ DOWN</button><button data-act="up" disabled>▲ UP</button></div></div><div class="timebox"><span class="ds-time-digits">8</span><span>SEC</span></div><div class="ds-fuse"><div class="ds-fuse-fill"></div></div></div></section>';
+  const chart = $(".tape"),
+    entered = performance.now();
+  function openTape(t) {
+    const f = matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? 1
+      : Math.min(1, (t - entered) / 320);
+    drawTape(chart, m, Math.round(f * m.cutoff));
+    if (f < 1) animation = requestAnimationFrame(openTape);
+  }
+  animation = requestAnimationFrame(openTape);
   remaining = run.remaining;
   save();
   hold = setTimeout(() => {
@@ -298,7 +294,7 @@ function call(choice) {
   ocean.dataset.streak = String(streak());
   if (choice)
     engine.submitFx($('[data-act="' + choice + '"]').getBoundingClientRect());
-  controls.innerHTML =
+  $(".command").innerHTML =
     '<div class="ds-next-wrap reveal-dock" role="status"><div class="call-result ' +
     (hit ? "hit" : "miss") +
     '">' +
@@ -313,8 +309,11 @@ function call(choice) {
     " · " +
     miniDate(m.bars.at(-1)[0]) +
     " close</small></div>";
-  const card = $(".ds-card");
+  const card = $(".trading-floor");
   card.classList.add(hit ? "right-call" : "wrong-call");
+  const summary = document.createElement("span");
+  summary.className = "question sr-only";
+  card.append(summary);
   $(".question").textContent =
     (choice ? "You called " + choice.toUpperCase() + ". " : "") +
     "The month closed " +
@@ -331,9 +330,15 @@ function call(choice) {
     ? "Your " + choice.toUpperCase() + " call is locked."
     : "Time is up. Here comes the closing tape.";
   card.classList.remove("right-call", "wrong-call");
+  let printed = m.cutoff;
   function reveal(t) {
     const f = duration ? Math.min(1, (t - t0) / duration) : 1;
     drawTape(c, m, m.cutoff + Math.round(f * (m.bars.length - 1 - m.cutoff)));
+    const tick = m.cutoff + Math.round(f * (m.bars.length - 1 - m.cutoff));
+    if (tick > printed) {
+      engine.printTick();
+      printed = tick;
+    }
     if (f < 1) animation = requestAnimationFrame(reveal);
     else {
       banner.innerHTML = verdict;
@@ -348,10 +353,18 @@ function call(choice) {
     engine.showLanded(result);
     $(".ds-landed .tname").textContent = hit
       ? streak() >= 3
-        ? "BULL RUN ×" + streak()
+        ? "DAILY DIVIDEND ×" + streak()
         : "BULLSEYE"
       : "CLOSING BELL";
     $(".ds-landed .tpts").textContent = "+" + points + " PTS";
+    const stamp = document.createElement("strong");
+    stamp.className = "settlement " + (hit ? "paid" : "closed");
+    stamp.textContent = hit
+      ? streak() > 1
+        ? "STREAK ×" + streak()
+        : "+100 PTS"
+      : "CLOSED";
+    card.append(stamp);
   }, 1330);
   advance = setTimeout(next, 2400);
 }
@@ -369,7 +382,7 @@ function finish() {
   engine.finale();
   const wins = total() / 100;
   controls.innerHTML =
-    '<section class="ds-done"><div class="ds-done-inner"><div class="result-top"><span class="ds-done-krill">BULL RUN</span><span>' +
+    '<section class="ds-done"><div class="ds-done-inner"><div class="result-top"><span class="ds-done-krill">DAILY DIVIDEND</span><span>' +
     esc(mode === "daily" ? run.date : "After hours #" + run.board) +
     '</span></div><div class="result-score"><strong>' +
     wins +
@@ -433,7 +446,7 @@ function finish() {
 function menu() {
   freeze();
   panel.innerHTML =
-    '<header><h2 id="panel-title">Market break</h2><button class="close" data-act="close" aria-label="Close">×</button></header><div class="panel-body"><p>Call the month-end close against the last visible candle. Each session’s candle shows open, high, low and close. Green closed above its open. Red closed below.</p><p>You get eight seconds per call. A correct call earns 100 points. Flat closes credit either direction.</p><label><input type="checkbox" id="relaxed" ' +
+    '<header><h2 id="panel-title">Market break</h2><button class="close" data-act="close" aria-label="Close">×</button></header><div class="panel-body"><p>Call the month-end close against the last visible candle. Each session’s candle shows open, high, low and close. Green closed above its open. Red closed below.</p><p>You get eight seconds per call. A correct call earns 100 points. Flat closes credit either direction.</p><button data-act="learn" class="learn">▷ Practice a call</button><label><input type="checkbox" id="relaxed" ' +
     (read("relaxed") ? "checked" : "") +
     '> Untimed reading</label><p>Keyboard: ↑ or W for UP, ↓ or S for DOWN. P pauses.</p></div><footer><button class="quiet" data-act="home">Opening bell</button><button class="primary" data-act="close">Resume</button></footer>';
   if (!panel.open) panel.showModal();
@@ -475,6 +488,10 @@ document.addEventListener("click", async (e) => {
     if (panel.open) panel.close();
     home();
   }
+  if (a === "learn") {
+    freeze();
+    tutorial(panel);
+  }
   if (a === "menu") menu();
   if (a === "close") panel.close();
   if (a === "daily" || a === "endless") start(a);
@@ -485,7 +502,7 @@ document.addEventListener("click", async (e) => {
   if (a === "up" || a === "down") call(a);
   if (a === "share") {
     const s =
-      "Bull Run · " +
+      "Daily Dividend · " +
       issue.company +
       " " +
       issue.year +

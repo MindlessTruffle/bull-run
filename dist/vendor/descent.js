@@ -375,7 +375,17 @@ class s {
   }
   emit(e) {
     switch (e) {
+      case "closing-win":
+        this.noise({dur:.045,lp:2800,peak:.07});
+        this.arp([523.25,659.25,783.99,1046.5],{step:.055,dur:.22,peak:.095,type:"triangle"});break;
+      case "closing-streak":
+        this.arp([523.25,659.25,783.99,1046.5,1318.5],{step:.058,dur:.28,peak:.105,type:"triangle"});break;
+      case "closing-miss":
+        this.tone({type:"triangle",f0:292,f1:196,dur:.24,peak:.12});this.noise({dur:.065,lp:850,peak:.055});break;
+      case "tape-print":
+        this.noise({dur:.026,lp:2300,peak:.045});break;
       case "submit":
+        this.noise({dur:.038,lp:2800,peak:.10});this.tone({type:"triangle",f0:210,f1:420,dur:.085,peak:.13});break;
       case "submit_soft":
         this.tone({
           f0: 1150,
@@ -649,12 +659,12 @@ function bindMascotTap(e, t) {
 }
 
 function b(image, onChange) {
-  const krill = { color: "#ff5d8f", blub: "buy the krill!", poke: "roll", pokeMs: 950 };
+  const krill = { color: "#ff5d8f", blub: "Hot off the press!", poke: "roll", pokeMs: 950 };
   onChange(krill);
   const setGold = (gold) => {
     image.src = gold
-      ? "assets/tiers/krillion-gold.png"
-      : "assets/tiers/krillion.png";
+      ? "assets/dividend/mascot.png"
+      : "assets/dividend/mascot.png";
   };
   return {
     current: () => krill,
@@ -753,9 +763,9 @@ export function createDescentEngine(e, n = {}) {
       </div>
       <div class="ds-mascot" title="a friend">
         <span class="ds-mascot-sprite">
-          <img src="assets/tiers/krillion.png" alt="krill">
+          <img src="assets/dividend/mascot.png" alt="Ticker, the printing machine">
         </span>
-        <span class="ds-blub">buy the krill!</span>
+        <span class="ds-blub">Hot off the press!</span>
       </div>
       <div class="ds-crt"></div>
       <button class="ds-mute" type="button" aria-label="toggle sound"></button>
@@ -790,7 +800,7 @@ export function createDescentEngine(e, n = {}) {
   {
     let t = e.querySelector(".ds-title");
     if (
-      ("BULL RUN".split("").forEach((e, r) => {
+      ("DAILY DIVIDEND".split("").forEach((e, r) => {
         let l = document.createElement("span");
         ((l.textContent = e),
           (l.style.animationDelay = 0.18 * r + "s"),
@@ -1189,7 +1199,7 @@ export function createDescentEngine(e, n = {}) {
     tn = tr(s.bgTop),
     ts = tr(s.bgMid),
     to = tr(s.bgTrench),
-    td = tr("assets/tiers/krillion.png"),
+    td = tr("assets/dividend/mascot.png"),
     tu = tr("assets/tiers/schooler.png"),
     th = s.stops,
     tf = (e) => [
@@ -1997,8 +2007,9 @@ export function createDescentEngine(e, n = {}) {
             );
           })(e, r));
       },
+      printTick() { ea.event("tape-print"); },
       ringClose(hit, streak) {
-        ea.event(hit ? (streak >= 3 ? "surface" : "tierline") : "miss");
+        ea.event(hit ? (streak >= 3 ? "closing-streak" : "closing-win") : "closing-miss");
         e_(hit ? "rgba(114,222,150,.30)" : "rgba(237,118,117,.20)", 0.7, 200);
         if (hit) te(T(), h * 0.48, "#abefbc", streak >= 3 ? 24 : 12, 0.6);
       },

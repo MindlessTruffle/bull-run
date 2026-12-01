@@ -132,4 +132,4 @@ http
         .end(data);
     });
   })
-  .listen(port, "127.0.0.1", () => console.log("Bull Run · " + origin));
+  .listen(port, "127.0.0.1", () => console.log("Daily Dividend · " + origin));

@@ -1,4 +1,4 @@
-# Bull Run · The Closing Call
+# Daily Dividend · The Closing Call
 One historical company, one year, twelve calls. Read the dated market wire and visible daily candles. Predict whether the last trading close of the month finishes above or below the cutoff close. Each correct call earns 100 points. A flat close credits either direction. The default board takes about two minutes. Enable untimed reading in Settings. Arrow keys or W/S call up/down. P pauses.
 
 Krillion Studio supplies the fullscreen stage, pixel character, sonar, score pods, camera, effects and receipt layout. This edition adds a red/green chart world, a real OHLC chart and animated month-end reveals.
@@ -17,3 +17,6 @@ Pages ships only dist/. The owner editor and write endpoint run on loopback. Rep
 
 ## Credits
 Adapted from [Krillion Studio](https://github.com/MindlessTruffle/krillion-studio), which credits Krillion for original stage artwork, sprites, descent rendering and game-screen styles. VT323 ships under the included SIL Open Font License.
+
+## Daily Dividend artwork
+Original brass ticker mascot, illustrated news vignettes and exchange skyline generated with built-in ImageGen. Art direction for the atlas: a six-cell 16-bit sprite sheet with a ticker printer, warehouse parcels, portable devices, financial broadsheet and rising/falling CRT market charts. Environment: a graphite Art Deco financial district at dusk with mint, amber and coral lights. The finished game assets live in dist/assets/dividend. News images are thematic illustrations.

@@ -893,3 +893,546 @@ legend {
     4px -3px #90e4a5,
     0 0 26px #a2e5b43b;
 }
+/* The chart, wire and call desk share the whole game surface. */
+:root {
+  --paper: #f0efe1;
+  --mint: #a6edb6;
+  --brass: #e8bc69;
+}
+.ds-root {
+  background: #353a38 url(assets/dividend/exchange.jpg) center/cover no-repeat;
+}
+.ds-root .ds-sea {
+  opacity: 0;
+}
+.ds-root:not([data-phase="intro"]) {
+  background-image:
+    linear-gradient(#222725df, #2a302ce0), url(assets/dividend/exchange.jpg);
+}
+.ds-root[data-phase="intro"] .ds-vignette {
+  opacity: 0.25 !important;
+}
+.ds-root[data-phase="intro"] .ds-subline {
+  color: #fff9da !important;
+  text-shadow: 2px 2px 0 #242820;
+  background: #232b28d9;
+  display: table;
+  margin: 14px auto 0;
+  padding: 3px 12px;
+}
+.ds-title {
+  font-size: clamp(39px, 8.8vw, 118px);
+  line-height: 0.9;
+}
+.ds-title span:nth-child(5) {
+  width: auto;
+}
+.ds-title span:nth-child(6) {
+  width: 0.22em;
+}
+.ds-root[data-phase="intro"] .ds-title {
+  text-shadow:
+    3px 4px #2a382f,
+    -2px -2px #2a382f,
+    0 5px #997443;
+  color: #fff7de !important;
+}
+.ds-tagline {
+  color: #fff2bd !important;
+  text-shadow: 2px 2px #28342a;
+}
+.ds-intro {
+  --ds-wash: linear-gradient(transparent, #202622e8 35%);
+  --ds-wash-end: #202622ed;
+}
+.learn {
+  align-self: flex-start;
+  background: #252d29;
+  color: #f5e2b7;
+  border: 1px solid #b9ac90;
+  padding: 5px 12px;
+  font: 20px VT323;
+}
+.edit-promo {
+  background: #333c36;
+}
+.edit-promo .sprite img {
+  width: 31px;
+  height: 31px;
+}
+.ds-mascot {
+  filter: drop-shadow(0 3px 1px #171b18);
+}
+.ds-root:is(
+    [data-phase="answering"],
+    [data-phase="preview"],
+    [data-phase="feedback"]
+  )
+  :is(.ds-world, .ds-mascot, .ds-vignette, .ds-crt, .ds-fore) {
+  visibility: hidden;
+}
+.trading-floor {
+  position: absolute;
+  z-index: 5;
+  inset: 78px 0 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(290px, 32%);
+  grid-template-rows: auto minmax(80px, 1fr) auto;
+  gap: 0;
+  color: var(--paper);
+  font-family: VT323, monospace;
+  pointer-events: auto;
+  overflow: auto;
+}
+.month-head {
+  grid-column: 1/-1;
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  padding: 5px max(5vw, 20px) 14px;
+  border-bottom: 1px solid #9eae9b59;
+}
+.month-head h1 {
+  font: clamp(32px, 5vw, 68px) / 0.94 VT323;
+  margin: 5px 0;
+}
+.eyebrow,
+.quote span,
+.dateline,
+.bulletins h2 {
+  font: 16px VT323;
+  letter-spacing: 0.12em;
+}
+.eyebrow,
+.quote span {
+  color: #c5d9c9;
+}
+.quote {
+  text-align: right;
+}
+.quote span,
+.quote strong {
+  display: block;
+}
+.quote strong {
+  font: clamp(32px, 4vw, 52px) / 1 VT323;
+  color: #ffdd93;
+}
+.trading-floor .tape {
+  grid-column: 1/-1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+  image-rendering: auto;
+  animation: floor-in 0.35s ease-out;
+}
+.bulletins {
+  min-width: 0;
+  padding: 12px 20px 16px max(4vw, 15px);
+  border-top: 2px solid #58675c;
+  background: #252d29f2;
+}
+.bulletins h2 {
+  margin: 0 0 7px;
+  color: var(--brass);
+  text-transform: uppercase;
+  font-size: 16px;
+}
+.stories {
+  display: flex;
+  gap: 16px;
+}
+.story {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 10px;
+  min-width: 0;
+}
+.story img {
+  width: clamp(42px, 5.5vw, 80px);
+  height: auto;
+  aspect-ratio: 1;
+  image-rendering: pixelated;
+  border: 1px solid #737c6f;
+}
+.story p {
+  font: clamp(16px, 1.75vw, 23px) / 1.03 VT323;
+  color: #e2e8de;
+  margin: 4px 0;
+}
+.dateline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 7px;
+  align-items: center;
+  color: #bfcbc0;
+  letter-spacing: 0.04em;
+  font-size: 14px;
+}
+.dateline span {
+  color: #c5efcf;
+  background: #394d40;
+  padding: 1px 5px;
+}
+.story mark,
+.demo-wire mark {
+  background: #d9bb7150;
+  color: #ffe3a3;
+  padding: 0 1px;
+}
+.command {
+  position: relative;
+  display: grid;
+  align-content: center;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  padding: 12px max(3vw, 14px) 14px 14px;
+  background: #252d29f2;
+  border-top: 2px solid #58675c;
+  border-left: 1px solid #58675c;
+}
+.command .question {
+  display: block;
+  color: var(--paper);
+  font-size: 18px;
+  border: 0;
+  padding: 0;
+  margin: 0 0 9px;
+}
+.timebox {
+  align-self: center;
+  text-align: center;
+}
+.timebox > span {
+  display: block;
+  color: var(--brass);
+}
+.timebox .ds-time-digits {
+  position: static;
+  font: 30px/1 VT323;
+}
+.timebox span + span {
+  font: 12px VT323;
+}
+.command .ds-fuse {
+  grid-column: 1/-1;
+  margin: 0;
+  height: 4px;
+}
+.command .call-controls button {
+  min-height: 44px;
+  transition: filter 0.12s;
+}
+.call-controls button:hover {
+  filter: brightness(1.14);
+}
+.command .reveal-dock {
+  position: static;
+  inset: auto;
+  grid-column: 1/-1;
+  width: 100%;
+  padding: 8px 0;
+  transform: none;
+  animation: floor-in 0.22s ease-out;
+}
+.settlement {
+  position: absolute;
+  right: 8%;
+  top: 42%;
+  padding: 8px 18px;
+  border: 4px double currentColor;
+  background: #202923ed;
+  font: clamp(26px, 5vw, 68px) / 1 VT323;
+  transform: rotate(-5deg);
+  animation: stamp 0.32s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.paid {
+  color: #a4f1bc;
+}
+.closed {
+  color: #ffaa9e;
+}
+.trading-floor.right-call,
+.trading-floor.wrong-call {
+  outline: 0;
+}
+.right-call .tape {
+  box-shadow: inset 0 0 30px #82db961a;
+}
+.sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@keyframes floor-in {
+  from {
+    opacity: 0.25;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.8) rotate(-10deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(-5deg);
+  }
+}
+.lesson {
+  padding: 20px;
+  min-width: min(340px, 80vw);
+}
+.demo-wire {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font: 17px VT323;
+  color: var(--brass);
+  animation: floor-in 0.4s ease-out;
+}
+.demo-wire img {
+  width: 55px;
+  image-rendering: pixelated;
+}
+.demo-wire mark {
+  font-size: 24px;
+}
+.demo-chart {
+  position: relative;
+  height: 142px;
+  margin: 15px 0;
+  background:
+    repeating-linear-gradient(to top, #465449 0 1px, transparent 1px 25%),
+    #252c28;
+  border: 1px solid #607567;
+}
+.demo-candle {
+  position: absolute;
+  bottom: var(--bottom);
+  left: calc(4% + var(--x) * 10%);
+  background: #9addaa;
+  width: 5%;
+  height: 12%;
+  animation: floor-in 0.3s var(--delay) both;
+}
+.demo-candle:after {
+  content: "";
+  position: absolute;
+  left: 45%;
+  width: 10%;
+  top: -30%;
+  height: 160%;
+  background: inherit;
+}
+.demo-candle.red {
+  background: #ee908c;
+}
+.future {
+  visibility: hidden;
+}
+.played .future {
+  visibility: visible;
+  animation: stamp 0.32s ease;
+}
+.demo-chart b {
+  position: absolute;
+  bottom: 0;
+  left: 61%;
+  height: 100%;
+  border-left: 2px dashed #c8b786;
+  font: 14px VT323;
+  color: #e5d6a4;
+  display: flex;
+  align-items: end;
+  padding-left: 3px;
+}
+.lesson p {
+  text-align: center;
+  font: 25px VT323;
+  margin: 8px;
+}
+.demo-actions {
+  display: flex;
+  gap: 10px;
+}
+.demo-actions button {
+  flex: 1;
+  padding: 9px;
+  font: 22px VT323;
+  background: #a7e5b4;
+  color: #162c1e;
+}
+.demo-actions [data-demo="down"] {
+  background: #eea49a;
+}
+.lesson.played p {
+  color: #e5c77d;
+}
+.ds-intro-meta button {
+  color: #d5ddd5;
+}
+#panel .learn {
+  margin: 8px 0;
+}
+@media (max-width: 760px) {
+  .trading-floor {
+    inset: 92px 0 0;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(95px, 1fr) auto auto;
+  }
+  .month-head {
+    padding: 2px 17px 8px;
+  }
+  .month-head h1 {
+    font-size: 38px;
+  }
+  .quote span,
+  .eyebrow {
+    font-size: 13px;
+  }
+  .bulletins {
+    padding: 6px 12px;
+  }
+  .bulletins h2 {
+    font-size: 13px;
+    margin-bottom: 3px;
+  }
+  .stories {
+    flex-direction: column;
+    gap: 5px;
+  }
+  .story {
+    gap: 8px;
+  }
+  .story img {
+    width: 40px;
+  }
+  .story p {
+    font-size: 17px;
+    line-height: 1;
+    margin: 1px 0;
+  }
+  .dateline {
+    font-size: 12px;
+  }
+  .command {
+    padding: 6px 14px max(8px, env(safe-area-inset-bottom));
+    border-left: 0;
+    gap: 4px 10px;
+  }
+  .command .question {
+    font-size: 16px;
+    margin-bottom: 4px;
+  }
+  .command .call-controls button {
+    min-height: 37px;
+    font-size: 24px;
+  }
+  .timebox .ds-time-digits {
+    font-size: 23px;
+  }
+  .settlement {
+    top: 34%;
+  }
+}
+@media (max-height: 490px) and (min-width: 600px) {
+  .trading-floor {
+    inset: 57px 0 0;
+    grid-template-columns: 2fr 1fr;
+    grid-template-rows: auto minmax(75px, 1fr) auto;
+  }
+  .month-head {
+    padding: 0 55px 4px;
+  }
+  .month-head h1 {
+    font-size: 25px;
+  }
+  .stories {
+    flex-direction: row;
+  }
+  .story img {
+    width: 36px;
+  }
+  .bulletins,
+  .command {
+    padding: 5px 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lesson *,
+  .trading-floor * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.ds-pod {
+  background: linear-gradient(#354139, #242c28);
+  box-shadow: inset 0 2px #7b887647;
+}
+.ds-pod .label,
+.ds-prompt-count {
+  color: #c1ccbc;
+}
+.ds-depth-num,
+.ds-score-num {
+  color: #d9bd7b;
+  text-shadow: 0 0 10px #e1c57b35;
+}
+.ds-dots i {
+  background: #48554d;
+}
+.ds-dots i.cur {
+  background: #f2ca76;
+  box-shadow: 0 0 8px #edcc7b66;
+}
+.ds-dots i.done {
+  background: #99dbab;
+}
+.ds-root[data-phase="intro"] .ds-title span:nth-child(6) {
+  width: 0.36em;
+}
+.demo-chart:before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 49%;
+  border-top: 1px dashed #e8bb65;
+}
+.demo-chart b {
+  color: #e8bb65;
+}
+.played .future {
+  transform-origin: bottom;
+  animation: print-candle 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc((var(--x) - 6) * 0.09s);
+}
+@keyframes print-candle {
+  from {
+    opacity: 0;
+    transform: scaleY(0.1);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+.settlement {
+  pointer-events: none;
+}
+.reveal-dock small {
+  color: #d5dfd3;
+}

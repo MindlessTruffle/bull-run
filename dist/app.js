@@ -3,6 +3,9 @@ import { createDescentEngine } from "./vendor/descent.js";
 import { newsTile, tutorial } from "./desk.js";
 import { chartMarkup, createChart } from "./explorer.js";
 const MOVE_MS = 30000;
+const DELIVERY_MS = 10000;
+let deliveryTimer = 0,
+  deliveryDue = 0;
 let explorer;
 const $ = (s, p = document) => p.querySelector(s);
 const ocean = $("#ocean"),
@@ -67,6 +70,8 @@ const write = (k, v) => {
 };
 const key = (m, d = today()) => (m === "daily" ? "daily." + d : "endless");
 function save() {
+  if (deliveryTimer && run)
+    run.paperWait = Math.max(0, deliveryDue - performance.now());
   if (run) write(key(mode, run.date), run);
 }
 function dailyId(date) {
@@ -117,6 +122,8 @@ function setPhase(v) {
   phase = root.dataset.phase = v;
 }
 function clearFlow() {
+  clearTimeout(deliveryTimer);
+  deliveryTimer = 0;
   clearInterval(clockId);
   clockId = 0;
   cancelAnimationFrame(animation);
@@ -271,7 +278,8 @@ function round() {
     cancelAnimationFrame(animation);
     clearTimeout(hold);
     explorer.ready();
-    $(".paper-delivery").disabled = false;
+    run.paperWait ??= Math.max(0, DELIVERY_MS - (MOVE_MS - remaining));
+    $(".paper-delivery").disabled = run.paperWait > 0;
     setPhase("answering");
     document
       .querySelectorAll(".call-controls button")
@@ -303,6 +311,42 @@ function round() {
   animation = requestAnimationFrame(playback);
   hold = setTimeout(ready, duration);
 }
+function schedulePaper() {
+  if (deliveryTimer || !run.paperWait) return;
+  deliveryDue = performance.now() + run.paperWait;
+  deliveryTimer = setTimeout(() => {
+    deliveryTimer = 0;
+    run.paperWait = 0;
+    save();
+    const button = $(".paper-delivery");
+    button.disabled = false;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const rider = document.createElement("i");
+    rider.className = "paper-courier";
+    rider.setAttribute("aria-hidden", "true");
+    button.parentElement.append(rider);
+    rider.addEventListener("animationend", (e) => {
+      if (e.target === rider) rider.remove();
+    });
+    button.animate(
+      [
+        {
+          transform: "translate(-52px, 16px) rotate(-18deg) scale(.42)",
+          opacity: 0,
+        },
+        {
+          transform: "translate(-24px,-9px) rotate(8deg) scale(.85)",
+          opacity: 1,
+          offset: 0.45,
+        },
+        { transform: "translateY(3px) scale(1.05,.94)", offset: 0.68 },
+        { transform: "translateY(-4px)", offset: 0.83 },
+        { transform: "none" },
+      ],
+      { duration: 640, easing: "ease-out" },
+    );
+  }, run.paperWait);
+}
 function clock() {
   if (
     phase !== "answering" ||
@@ -312,6 +356,7 @@ function clock() {
     clockId
   )
     return;
+  schedulePaper();
   anchor = performance.now();
   base = remaining;
   const relaxed = read("relaxed") === true;
@@ -335,6 +380,13 @@ function clock() {
   }, 80);
 }
 function freeze() {
+  if (deliveryTimer) {
+    run.paperWait = Math.max(0, deliveryDue - performance.now());
+    clearTimeout(deliveryTimer);
+    deliveryTimer = 0;
+    if (!run.paperWait) $(".paper-delivery").disabled = false;
+    save();
+  }
   if (phase === "answering" && clockId) {
     remaining = Math.max(0, base - performance.now() + anchor);
     run.remaining = remaining;
@@ -376,6 +428,7 @@ function call(choice) {
   };
   run.results.push(result);
   run.remaining = MOVE_MS;
+  run.paperWait = DELIVERY_MS;
   run.career += hit ? 1 : 0;
   save();
   ocean.dataset.streak = String(streak());
@@ -571,7 +624,7 @@ function finish() {
 function menu() {
   freeze();
   panel.innerHTML =
-    '<header><h2 id="panel-title">Market break</h2><button class="close" data-act="close" aria-label="Close">×</button></header><div class="panel-body"><p>Open the delivered newspaper anytime. Choose whether the stock will close above or below the marked price. Each correct call earns 100 points.</p><button data-act="learn" class="learn">▷ Practice a call</button><label><input type="checkbox" id="relaxed" ' +
+    '<header><h2 id="panel-title">Market break</h2><button class="close" data-act="close" aria-label="Close">×</button></header><div class="panel-body"><p>The paper arrives by bike after ten seconds. Open it to pause and read. Choose whether the stock will close above or below the marked price. Each correct call earns 100 points.</p><button data-act="learn" class="learn">▷ Practice a call</button><label><input type="checkbox" id="relaxed" ' +
     (read("relaxed") ? "checked" : "") +
     '> Untimed predictions</label><p>Keyboard: ↑ or W for UP, ↓ or S for DOWN. P pauses.</p></div><footer><button class="quiet" data-act="home">Back to home</button><button class="primary" data-act="close">Resume</button></footer>';
   if (!panel.open) panel.showModal();

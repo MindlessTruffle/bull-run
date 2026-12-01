@@ -2739,9 +2739,7 @@ body,
 .broadsheet .dateline,.broadsheet .dateline span {color:#625340;font:16px VT323;background:transparent}
 .broadsheet .story mark{background:#e6cf93;color:inherit}
 @media(prefers-reduced-motion:no-preference){
-  .paper-delivery:enabled {animation:paper-delivered .65s cubic-bezier(.17,.8,.3,1) both}
   .reading-news .broadsheet {animation:paper-unroll .38s ease-out both}
-  @keyframes paper-delivered {from{transform:translateX(45px) rotate(4deg);opacity:0}70%{transform:translateX(-3px) rotate(-1deg)}to{transform:none;opacity:1}}
   @keyframes paper-unroll {from{clip-path:inset(0 0 92%);transform:perspective(900px) rotateX(-12deg)}to{clip-path:inset(0);transform:none}}
 }
 
@@ -2840,3 +2838,19 @@ body,
   [data-season=autumn] {--drift:#ffa066}
   @keyframes exchange-air {from{transform:translate(-4px,-10px);opacity:.12}to{transform:translate(7px,12px);opacity:.38}}
 }
+.paper-courier {
+  position:absolute;pointer-events:none;left:0;top:0;width:66px;height:48px;z-index:3;
+  animation:courier-cross .95s linear forwards;
+}
+.paper-courier::before {
+  content:"";display:block;width:100%;height:100%;
+  background:url("assets/dividend/courier.png") 0 0 / 132px 48px no-repeat;
+  image-rendering:pixelated;animation:courier-pedal .18s steps(2,end) infinite;
+}
+@keyframes courier-cross {
+  0% {transform:translate(-95px,8px);opacity:0}
+  12% {opacity:1}
+  78% {opacity:1}
+  100% {transform:translate(95px,8px);opacity:0}
+}
+@keyframes courier-pedal {to{background-position:-132px 0}}

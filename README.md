@@ -1,13 +1,19 @@
-# Bull Run
-A two-minute daily stock arcade adapted from [Krillion Studio](https://github.com/MindlessTruffle/krillion-studio). Six fictional markets, twenty seconds each. Buy whole shares and sell before the closing bell. Open positions liquidate automatically. Endless mode rolls your wallet into each new market until you cash out.
+# Bull Run · The Closing Call
+One historical company, one year, twelve calls. Read the dated market wire and visible daily candles. Predict whether the last trading close of the month finishes above or below the cutoff close. Each correct call earns 100 points. A flat close credits either direction. The default board takes about two minutes. Enable untimed reading in Settings. Arrow keys or W/S call up/down. P pauses.
 
-## Play locally
-With Node.js installed, double-click preview.cmd or run **node server.cjs**. Visit http://127.0.0.1:8789/. Space trades, P pauses, and switching away pauses the game. Progress and the daily receipt stay in the current browser. The shared daily price paths use the UTC date. Endless starts with a fresh random seed.
+Krillion Studio supplies the fullscreen stage, pixel character, sonar, score pods, camera, effects and receipt layout. This edition adds a red/green chart world, a real OHLC chart and animated month-end reveals.
 
-## Customize the published game
-Open http://127.0.0.1:8789/owner on the computer running the preview. Select a specific UTC date, daily defaults, or endless. Set starting cash, market length, ticker order and seed. The daily editor also supports a round count. Dates inherit daily defaults until an override is saved. Existing runs retain their starting rules.
+## Historical archive
+Eight stock-years (Amazon and Apple), 96 months. Daily rotation uses UTC, anchored on Amazon 2009 on December 1, 2026. Endless shuffles the archive and carries correct calls across years. Progress saves in this browser. Share squares report correctness without revealing directions.
 
-Save, try the game locally, then commit dist/market-config.js and push to main. The Pages workflow publishes only dist/. The editor and its write endpoint run on loopback. GitHub repository permissions control who can change published settings. You can also edit dist/market-config.js directly on GitHub.
+Daily OHLC bars come from Yahoo Finance's historical chart feed for AMZN and AAPL. Values are split-adjusted USD per share. Full-precision cutoff and final closes determine the outcome. Each cutoff is the last trading session on or before the 19th. Pre-call charts scale to visible bars only. The dashed line separates known sessions from unrevealed ones. Background candles are decorative.
+
+Headlines come from Amazon Press Center and Apple Newsroom releases. Each month also has an S&P 500 five-session market brief calculated at the cutoff. When coverage uses stock tape, it reports the company's five-session price move. Expand any month on the receipt for sources. The archive is bundled and requires no API keys.
+
+## Owner studio
+Run preview.cmd or **node server.cjs**. Play at http://127.0.0.1:8789/ and open http://127.0.0.1:8789/owner to edit daily assignments, daily rotation, endless pool and sourced monthly headlines. A date override takes priority. Existing runs retain their case and headlines. Commit dist/schedule.json and push to main to publish.
+
+Pages ships only dist/. The owner editor and write endpoint run on loopback. Repository permissions control published edits.
 
 ## Credits
-Round phases and elapsed-time clock adapted from Krillion Studio. VT323 is distributed under the SIL Open Font License, included in dist/assets/OFL.txt. Bull, skyline, charts and trade sounds are generated locally.
+Adapted from [Krillion Studio](https://github.com/MindlessTruffle/krillion-studio), which credits Krillion for original stage artwork, sprites, descent rendering and game-screen styles. VT323 ships under the included SIL Open Font License.

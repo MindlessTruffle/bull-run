@@ -2,60 +2,50 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#d5d6cf" />
-    <title>Bull Run · Tickercade</title>
-    <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="./style.css" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#050a14" />
+    <title>Bull Run · The Closing Call</title>
+    <meta
+      name="description"
+      content="One stock. One historical year. Predict twelve monthly closes."
+    />
+    <link rel="icon" href="assets/tiers/krillion.png" />
+    <link
+      rel="preload"
+      href="assets/VT323-Regular.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
+    <link rel="stylesheet" href="vendor/descent.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
   </head>
   <body>
-    <header>
-      <div class="nav">
-        <b class="brand"
-          ><i class="bars"><i></i><i></i><i></i></i>TICKERCADE</b
+    <main class="ds-root" data-world="ocean" data-phase="intro">
+      <div id="ocean" aria-hidden="false"></div>
+      <button
+        id="menu"
+        type="button"
+        aria-label="Open puzzle menu"
+        aria-haspopup="dialog"
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 20 20"
+          fill="currentColor"
+          shape-rendering="crispEdges"
         >
-        <div class="tools">
-          <button id="sound" aria-pressed="false">
-            ♪ <span>Sound off</span></button
-          ><button id="how"><b>?</b> How to play</button>
-        </div>
-      </div>
-    </header>
-    <div class="tape" aria-label="Fictional stock ticker">
-      <div id="quotes"></div>
-    </div>
-    <main>
-      <div class="eyeline">
-        <span><i class="dot"></i> ARCADE EXCHANGE</span><span id="date"></span>
-      </div>
-      <section id="screen" data-phase="intro">
-        <canvas id="scene" aria-hidden="true"></canvas>
-        <div class="corners" aria-hidden="true"></div>
-        <div class="hero">
-          <span class="chip">◆ &nbsp; TRADING FLOOR &nbsp; ◆</span>
-          <h1>BULL <em>RUN</em></h1>
-          <p>Buy low. Moo high.</p>
-        </div>
-        <div class="watermark">
-          <span>BRX // SIMULATED MARKET</span><span>● ONLINE</span>
-        </div>
-        <div id="hud" hidden></div>
-        <div id="endcard" hidden></div>
-      </section>
-      <div id="dock"></div>
-      <div id="notice" role="status" aria-live="polite"></div>
-      <footer>
-        <span
-          ><i class="bars small"><i></i><i></i><i></i></i> TICKERCADE</span
-        ><span>Paper trades. Real bragging rights.</span>
-      </footer>
+          <path d="M2 3h16v3H2zm0 6h16v3H2zm0 6h16v3H2z" />
+        </svg>
+      </button>
+      <div id="controls"></div>
     </main>
-    <dialog id="panel">
-      <button id="close" aria-label="Close dialog">×</button>
-      <div id="dialogBody"></div>
-    </dialog>
-    <script src="./market-config.js"></script>
-    <script src="./art.js"></script>
-    <script src="./game.js"></script>
+    <dialog id="panel" aria-labelledby="panel-title"></dialog>
+    <div id="notice" role="status"></div>
+    <noscript>Enable JavaScript to play The Closing Call.</noscript>
   </body>
 </html>

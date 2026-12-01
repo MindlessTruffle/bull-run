@@ -6,160 +6,174 @@
   /><title>Bull Run · Owner desk</title
   ><link rel="stylesheet" href="style.css" /><style>
     main {
-      max-width: 720px;
-    }
-    section {
-      background: #e9ebe3;
-      border: 2px solid #59654f;
-      padding: 20px;
-      margin: 15px 0;
+      max-width: 740px;
+      margin: auto;
+      padding: 24px;
     }
     label {
       display: grid;
-      gap: 5px;
+      gap: 4px;
+      margin: 12px 0;
+    }
+    input,
+    select,
+    textarea {
+      padding: 8px;
+      background: #282e2b;
+      color: white;
+      font: 20px VT323;
+    }
+    fieldset {
       margin: 14px 0;
+    }
+    button {
+      background: #a7e5b9;
+      color: #15251a;
+      padding: 8px 14px;
+      margin: 5px;
+    }
+    a {
+      color: #a7e5b9;
     }
     [hidden] {
       display: none !important;
     }
-    input,
-    select {
-      font: 16px monospace;
-      padding: 9px;
-      background: #f3f5ed;
-      border: 1px solid #848d79;
-    }
-    .row {
-      display: flex;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-    .row label {
-      flex: 1;
-    }
-    button {
-      margin: 5px;
-    }
-    #msg {
-      min-height: 1.5em;
-    }
   </style>
   <main>
-    <div class="kicker">TICKERCADE / LOCAL OWNER DESK</div>
-    <h1>Market settings</h1>
+    <small>BULL RUN / LOCAL STUDIO</small>
+    <h1>Owner desk</h1>
     <p>
-      Set the daily schedule and endless rules. Saved changes apply to new local
-      sessions. Commit and push the config to publish.
+      Set the daily stock-year, choose the rotation, or edit dated news. Save
+      here to preview. Commit and push dist/schedule.json to publish.
     </p>
-    <section>
+    <form>
       <label
-        >Market<select id="mode">
-          <option value="date">Specific daily</option>
-          <option value="daily">Daily defaults</option>
-          <option value="endless">Endless</option>
+        >Customize<select id="mode">
+          <option value="date">One daily</option>
+          <option value="daily">Daily rotation</option>
+          <option value="endless">Endless pool</option>
+          <option value="news">Monthly news</option>
         </select></label
-      ><label id="dayfield">UTC date<input id="day" type="date" /></label>
-      <form id="settings">
-        <div class="row">
-          <label id="roundfield"
-            >Rounds<input
-              id="rounds"
-              type="number"
-              min="1"
-              max="100"
-              required /></label
-          ><label
-            >Seconds per market<input
-              id="seconds"
-              type="number"
-              min="5"
-              max="120"
-              required /></label
-          ><label
-            >Starting cash<input
-              id="cash"
-              type="number"
-              min="200"
-              max="1000000"
-              required
-          /></label>
-        </div>
-        <label
-          >Price path seed<input id="seed" maxlength="120" required /></label
-        ><label>Tickers in play order<input id="symbols" required /></label>
-        <p id="choices"></p>
-        <button class="go">Save settings</button>
-      </form>
-      <p id="msg" role="status"></p>
-    </section>
-    <a href="/">Open local game</a>
+      ><label id="dateRow">UTC play date<input type="date" id="day" /></label
+      ><label id="caseRow">Historical case<select id="id"></select></label>
+      <div id="pool"></div>
+      <div id="newsBox">
+        <label>Month<select id="month"></select></label>
+        <p id="cutoff"></p>
+        <div id="news"></div>
+        <button type="button" id="add">Add headline</button>
+      </div>
+      <button>Save settings</button>
+    </form>
+    <p id="msg" role="status"></p>
+    <a href="/">Play locally</a>
   </main>
-  <script>
-    const $ = (s) => document.querySelector(s);
-    let cfg;
-    const fields = ["rounds", "seconds", "cash", "seed", "symbols"];
-    function show() {
-      const mode = $("#mode").value;
-      $("#dayfield").hidden = mode !== "date";
-      $("#roundfield").hidden = mode === "endless";
-      $("#rounds").disabled = mode === "endless";
-      const m =
-        mode === "date"
-          ? { ...cfg.daily, ...cfg.dates[$("#day").value] }
-          : cfg[mode];
-      for (const f of fields)
-        $("#" + f).value =
-          f === "symbols"
-            ? (m.symbols || cfg.stocks.map((s) => s.symbol)).join(", ")
-            : (m[f] ?? "");
-      $("#msg").textContent = "";
-    }
+  <script type="module">
+    const $ = (s) => document.querySelector(s),
+      [cases, cfg] = await Promise.all(
+        ["archive", "schedule"].map((s) =>
+          fetch(s + ".json").then((r) => r.json()),
+        ),
+      );
     $("#day").value = new Date().toISOString().slice(0, 10);
-    $("#mode").onchange = $("#day").onchange = show;
-    fetch("market-config.js")
-      .then((r) => r.text())
-      .then((s) => {
-        cfg = JSON.parse(
-          s
-            .slice(s.indexOf("=") + 1)
-            .trim()
-            .replace(/;$/, ""),
+    for (const c of cases)
+      $("#id").add(new Option(c.company + " · " + c.year, c.id));
+    for (let i = 0; i < 12; i++)
+      $("#month").add(
+        new Option(
+          new Date(2000, i, 1).toLocaleString("en", { month: "long" }),
+          i,
+        ),
+      );
+    function add(n = {}) {
+      const f = document.createElement("fieldset");
+      f.innerHTML =
+        '<label>Headline<textarea required maxlength="160"></textarea></label><label>Publication date<input type="date" required></label><label>Publisher<input required maxlength="60"></label><label>Source URL<input type="url" required></label><button type="button">Remove headline</button>';
+      const inputs = f.querySelectorAll("textarea,input");
+      [n.title, n.date, n.source, n.url].forEach(
+        (v, i) => (inputs[i].value = v || ""),
+      );
+      f.querySelector("button").onclick = () => f.remove();
+      $("#news").append(f);
+    }
+    function show() {
+      const mode = $("#mode").value,
+        series = mode === "daily" || mode === "endless";
+      $("#dateRow").hidden = mode !== "date";
+      $("#caseRow").hidden = series;
+      $("#pool").hidden = !series;
+      $("#newsBox").hidden = mode !== "news";
+      $("#msg").textContent = "";
+      $("#pool").replaceChildren();
+      $("#news").replaceChildren();
+      if (series) {
+        for (const c of cases) {
+          const l = document.createElement("label"),
+            b = document.createElement("input");
+          b.type = "checkbox";
+          b.value = c.id;
+          b.checked = cfg[mode].includes(c.id);
+          l.style.display = "block";
+          l.append(b, " " + c.company + " " + c.year);
+          $("#pool").append(l);
+        }
+      }
+      if (mode === "date") {
+        const n = Math.round(
+          (Date.parse($("#day").value) - Date.parse(cfg.epoch)) / 86400000,
         );
-        $("#choices").textContent =
-          "Available tickers: " + cfg.stocks.map((s) => s.symbol).join(", ");
-        show();
-      });
-    $("#settings").onsubmit = async (e) => {
+        $("#id").value =
+          cfg.dates[$("#day").value] ||
+          cfg.daily[
+            ((n % cfg.daily.length) + cfg.daily.length) % cfg.daily.length
+          ];
+      }
+      if (mode === "news") {
+        const id = $("#id").value,
+          idx = +$("#month").value,
+          m = cases.find((c) => c.id === id).months[idx];
+        $("#cutoff").textContent =
+          "Only include facts known by the " + m.bars[m.cutoff][0] + " close.";
+        for (const n of cfg.overrides[id]?.[idx] || m.news) add(n);
+      }
+    }
+    $("#mode").onchange = $("#day").onchange = $("#month").onchange = show;
+    $("#id").onchange = () => {
+      if ($("#mode").value === "news") show();
+    };
+    $("#add").onclick = () => add();
+    $("form").onsubmit = async (e) => {
       e.preventDefault();
       const mode = $("#mode").value,
-        date = $("#day").value;
-      const values = {};
-      for (const f of fields) {
-        if (f === "rounds" && mode === "endless") continue;
-        const raw = $("#" + f).value.trim();
-        values[f] =
-          f === "symbols"
-            ? raw
-                .toUpperCase()
-                .split(/[,\s]+/)
-                .filter(Boolean)
-            : f === "seed"
-              ? raw
-              : Number(raw);
-      }
+        id = $("#id").value,
+        date = $("#day").value,
+        month = +$("#month").value,
+        pool = [...document.querySelectorAll("#pool input:checked")].map(
+          (b) => b.value,
+        );
+      const news = [...document.querySelectorAll("fieldset")].map((f) => {
+        const [title, date, source, url] = [
+          ...f.querySelectorAll("textarea,input"),
+        ].map((i) => i.value.trim());
+        return { title, date, source, url };
+      });
       try {
-        const res = await fetch("/owner/save", {
+        const r = await fetch("/owner/save", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ mode, date, values }),
+          body: JSON.stringify({ mode, id, date, month, pool, news }),
         });
-        if (!res.ok) throw Error(await res.text());
-        if (mode === "date") cfg.dates[date] = values;
-        else cfg[mode] = values;
-        $("#msg").textContent = "Saved to dist/market-config.js.";
+        if (!r.ok) throw Error(await r.text());
+        if (mode === "news") {
+          cfg.overrides[id] ??= {};
+          cfg.overrides[id][month] = news;
+        } else if (mode === "date") cfg.dates[date] = id;
+        else cfg[mode] = pool;
+        $("#msg").textContent = "Saved. New sessions will use these settings.";
       } catch (err) {
         $("#msg").textContent = err.message;
       }
     };
+    show();
   </script>
 </html>

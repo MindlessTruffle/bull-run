@@ -1,0 +1,25 @@
+{
+  "epoch": "2026-12-01",
+  "daily": [
+    "AMZN-2009",
+    "AAPL-2010",
+    "AMZN-2012",
+    "AAPL-2014",
+    "AAPL-2009",
+    "AAPL-2020",
+    "AAPL-2016",
+    "AAPL-2012"
+  ],
+  "dates": {},
+  "endless": [
+    "AMZN-2009",
+    "AAPL-2010",
+    "AMZN-2012",
+    "AAPL-2014",
+    "AAPL-2009",
+    "AAPL-2020",
+    "AAPL-2016",
+    "AAPL-2012"
+  ],
+  "overrides": {}
+}

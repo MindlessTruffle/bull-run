@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Bull Run · Owner desk</title
+  ><link rel="stylesheet" href="style.css" /><style>
+    main {
+      max-width: 720px;
+    }
+    section {
+      background: #e9ebe3;
+      border: 2px solid #59654f;
+      padding: 20px;
+      margin: 15px 0;
+    }
+    label {
+      display: grid;
+      gap: 5px;
+      margin: 14px 0;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    input,
+    select {
+      font: 16px monospace;
+      padding: 9px;
+      background: #f3f5ed;
+      border: 1px solid #848d79;
+    }
+    .row {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .row label {
+      flex: 1;
+    }
+    button {
+      margin: 5px;
+    }
+    #msg {
+      min-height: 1.5em;
+    }
+  </style>
+  <main>
+    <div class="kicker">TICKERCADE / LOCAL OWNER DESK</div>
+    <h1>Market settings</h1>
+    <p>
+      Set the daily schedule and endless rules. Saved changes apply to new local
+      sessions. Commit and push the config to publish.
+    </p>
+    <section>
+      <label
+        >Market<select id="mode">
+          <option value="date">Specific daily</option>
+          <option value="daily">Daily defaults</option>
+          <option value="endless">Endless</option>
+        </select></label
+      ><label id="dayfield">UTC date<input id="day" type="date" /></label>
+      <form id="settings">
+        <div class="row">
+          <label id="roundfield"
+            >Rounds<input
+              id="rounds"
+              type="number"
+              min="1"
+              max="100"
+              required /></label
+          ><label
+            >Seconds per market<input
+              id="seconds"
+              type="number"
+              min="5"
+              max="120"
+              required /></label
+          ><label
+            >Starting cash<input
+              id="cash"
+              type="number"
+              min="200"
+              max="1000000"
+              required
+          /></label>
+        </div>
+        <label
+          >Price path seed<input id="seed" maxlength="120" required /></label
+        ><label>Tickers in play order<input id="symbols" required /></label>
+        <p id="choices"></p>
+        <button class="go">Save settings</button>
+      </form>
+      <p id="msg" role="status"></p>
+    </section>
+    <a href="/">Open local game</a>
+  </main>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    let cfg;
+    const fields = ["rounds", "seconds", "cash", "seed", "symbols"];
+    function show() {
+      const mode = $("#mode").value;
+      $("#dayfield").hidden = mode !== "date";
+      $("#roundfield").hidden = mode === "endless";
+      $("#rounds").disabled = mode === "endless";
+      const m =
+        mode === "date"
+          ? { ...cfg.daily, ...cfg.dates[$("#day").value] }
+          : cfg[mode];
+      for (const f of fields)
+        $("#" + f).value =
+          f === "symbols"
+            ? (m.symbols || cfg.stocks.map((s) => s.symbol)).join(", ")
+            : (m[f] ?? "");
+      $("#msg").textContent = "";
+    }
+    $("#day").value = new Date().toISOString().slice(0, 10);
+    $("#mode").onchange = $("#day").onchange = show;
+    fetch("market-config.js")
+      .then((r) => r.text())
+      .then((s) => {
+        cfg = JSON.parse(
+          s
+            .slice(s.indexOf("=") + 1)
+            .trim()
+            .replace(/;$/, ""),
+        );
+        $("#choices").textContent =
+          "Available tickers: " + cfg.stocks.map((s) => s.symbol).join(", ");
+        show();
+      });
+    $("#settings").onsubmit = async (e) => {
+      e.preventDefault();
+      const mode = $("#mode").value,
+        date = $("#day").value;
+      const values = {};
+      for (const f of fields) {
+        if (f === "rounds" && mode === "endless") continue;
+        const raw = $("#" + f).value.trim();
+        values[f] =
+          f === "symbols"
+            ? raw
+                .toUpperCase()
+                .split(/[,\s]+/)
+                .filter(Boolean)
+            : f === "seed"
+              ? raw
+              : Number(raw);
+      }
+      try {
+        const res = await fetch("/owner/save", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mode, date, values }),
+        });
+        if (!res.ok) throw Error(await res.text());
+        if (mode === "date") cfg.dates[date] = values;
+        else cfg[mode] = values;
+        $("#msg").textContent = "Saved to dist/market-config.js.";
+      } catch (err) {
+        $("#msg").textContent = err.message;
+      }
+    };
+  </script>
+</html>

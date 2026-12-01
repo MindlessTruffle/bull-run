@@ -3,12 +3,14 @@ One historical company, one year, twelve calls. Read the dated market wire and v
 
 Krillion Studio supplies the fullscreen stage, pixel character, sonar, score pods, camera, effects and receipt layout. This edition adds a red/green chart world, a real OHLC chart and animated month-end reveals.
 
+The first daily in each browser offers a skippable candle lesson and practice call. The closing report shows all twelve outcomes, total points and best streak on one screen. Select any month for the detailed price and news review.
+
 ## Historical archive
 Eight stock-years (Amazon and Apple), 96 months. Daily rotation uses UTC, anchored on Amazon 2009 on December 1, 2026. Endless shuffles the archive and carries correct calls across years. Progress saves in this browser. Share squares report correctness without revealing directions.
 
 Daily OHLC bars come from Yahoo Finance's historical chart feed for AMZN and AAPL. Values are split-adjusted USD per share. Full-precision cutoff and final closes determine the outcome. Each cutoff is the last trading session on or before the 19th. Pre-call charts scale to visible bars only. The dashed line separates known sessions from unrevealed ones. Background candles are decorative.
 
-Headlines come from Amazon Press Center and Apple Newsroom releases. Each month also has an S&P 500 five-session market brief calculated at the cutoff. When coverage uses stock tape, it reports the company's five-session price move. Expand any month on the receipt for sources. The archive is bundled and requires no API keys.
+Headlines come from Amazon Press Center and Apple Newsroom releases. Each month also has an S&P 500 five-session market brief calculated at the cutoff. When coverage uses stock tape, it reports the company's five-session price move. Select any month on the closing report for prices and sources. The archive is bundled and requires no API keys.
 
 ## Owner studio
 Run preview.cmd or **node server.cjs**. Play at http://127.0.0.1:8789/ and open http://127.0.0.1:8789/owner to edit daily assignments, daily rotation, endless pool and sourced monthly headlines. A date override takes priority. Existing runs retain their case and headlines. Commit dist/schedule.json and push to main to publish.
@@ -20,7 +22,3 @@ Adapted from [Krillion Studio](https://github.com/MindlessTruffle/krillion-studi
 
 ## Daily Dividend artwork
 Original brass ticker mascot, illustrated news vignettes and exchange skyline generated with built-in ImageGen. Art direction for the atlas: a six-cell 16-bit sprite sheet with a ticker printer, warehouse parcels, portable devices, financial broadsheet and rising/falling CRT market charts. Environment: a graphite Art Deco financial district at dusk with mint, amber and coral lights. The finished game assets live in dist/assets/dividend. News images are thematic illustrations.
-
-
-
-

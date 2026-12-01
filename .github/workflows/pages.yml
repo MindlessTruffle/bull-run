@@ -16,6 +16,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - name: Version the homepage stylesheet
+        working-directory: dist
+        run: |
+          stylesheet="style.${GITHUB_SHA}.css"
+          cp style.css "$stylesheet"
+          sed -i "s|href=\"style.css\"|href=\"$stylesheet\"|" index.html
+          grep -Fq "href=\"$stylesheet\"" index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

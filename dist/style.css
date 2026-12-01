@@ -2723,9 +2723,6 @@ body,
   box-shadow:2px 2px 0 #17232a;padding:3px 12px;font-size:21px
 }
 .floor-tabs button[hidden]{display:none}
-.paper-delivery:disabled{visibility:hidden}
-.paper-delivery i {position:relative;width:29px;height:14px;border-radius:4px 8px 8px 4px;transform:rotate(-12deg);background:linear-gradient(90deg,transparent 40%,#974837 40% 55%,transparent 55%),linear-gradient(#eee8d5 25%,#b6ad97 26% 35%,#e4dbc3 36% 68%,#998e7e 70%);border:1px solid #493c36}
-.paper-delivery i::after {content:"";position:absolute;right:-2px;top:0;width:7px;height:12px;border-radius:50%;background:radial-gradient(ellipse,#584f48 20%,#cbbfa2 25% 47%,#837967 51% 63%,#e3d7b9 67%);border:1px solid #5d5246}
 .news-room {padding:5px max(2vw,8px) 15px;grid-row:4 / 6}
 .broadsheet {max-width:830px;margin:auto;background:#efe5ca;color:#312e2a;padding:clamp(12px,3vw,32px);box-shadow:3px 3px 0 #141e26;transform-origin:top center}
 .broadsheet header{text-align:center;border-block:4px double #4a453b;padding:7px 0}
@@ -2838,22 +2835,7 @@ body,
   [data-season=autumn] {--drift:#ffa066}
   @keyframes exchange-air {from{transform:translate(-4px,-10px);opacity:.12}to{transform:translate(7px,12px);opacity:.38}}
 }
-.paper-courier {
-  position:absolute;pointer-events:none;left:0;top:0;width:66px;height:48px;z-index:3;
-  animation:courier-cross .95s linear forwards;
-}
-.paper-courier::before {
-  content:"";display:block;width:100%;height:100%;
-  background:url("assets/dividend/courier.png") 0 0 / 132px 48px no-repeat;
-  image-rendering:pixelated;animation:courier-pedal .18s steps(2,end) infinite;
-}
-@keyframes courier-cross {
-  0% {transform:translate(-95px,8px);opacity:0}
-  12% {opacity:1}
-  78% {opacity:1}
-  100% {transform:translate(95px,8px);opacity:0}
-}
-@keyframes courier-pedal {to{background-position:-132px 0}}
+
 @font-face {
   font-family:"Dividend Block";src:url("assets/dividend/month-block.ttf") format("truetype");
   font-weight:400;font-display:swap;
@@ -2902,11 +2884,11 @@ body,
 .calendar-turn[data-season=summer] .season-fx b {width:4px;height:4px;box-shadow:0 0 6px #ffd482;top:80%}
 .calendar-turn[data-season=autumn] .season-fx b {background:#eca16f;clip-path:polygon(0 0,70% 12%,100% 80%,50% 100%,0 50%)}
 @media(prefers-reduced-motion:no-preference) {
-  .calendar-turn[data-season] {animation:edition-pass 1.07s both}
-  .month-letters i {animation:var(--letter-motion) .42s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--letter)*20ms)}
+  .calendar-turn[data-season] {animation:edition-pass 2.45s both}
+  .month-letters i {animation:var(--letter-motion) .58s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--letter)*20ms)}
   .season-fx b {animation:street-fall 1.3s linear both;animation-delay:calc(var(--n)*-83ms)}
   .calendar-turn[data-season=summer] .season-fx b {animation-direction:reverse}
-  @keyframes edition-pass {0%,100%{opacity:0}12%,89%{opacity:1}}
+  @keyframes edition-pass {0%,100%{opacity:0}18%,76%{opacity:1}}
   @keyframes frost-settle {from{opacity:0;transform:translateY(-.45em)}75%{transform:translateY(.05em)}}
   @keyframes petal-open {from{opacity:0;transform:translateY(.2em) scale(.55) rotate(-9deg)}}
   @keyframes sun-rise {from{opacity:0;transform:translateY(.5em)}65%{transform:translateY(-.06em)}}
@@ -2921,3 +2903,48 @@ body,
 @media(max-height:480px) and (min-width:501px) {.trading-floor .month-head h1 {font-size:22px}}
 .ds-root[data-phase=feedback] .trading-floor .chart-tools,
 .ds-root[data-phase=feedback] .trading-floor .floor-tabs {visibility:hidden}
+/* The mailbox anchors the courier's route, even before the edition arrives. */
+.trading-floor .floor-tabs {right:var(--floor-right)}
+.ds-root:has(.trading-floor) #menu {right:calc(var(--floor-right) + 108px)}
+.ds-root:has(.trading-floor) .ds-mute {right:calc(var(--floor-right) + 148px)}
+.trading-floor .floor-tabs button {box-sizing:border-box;width:106px;min-height:42px;justify-content:center;font-size:19px;line-height:1;background:#313e44;color:#f2e7ca;border:1px solid #68777a;border-radius:4px;padding-inline:4px}
+.trading-floor .floor-tabs .paper-delivery:disabled {color:#c5d2ca;background:#2a373dcc;border-color:#546367;opacity:1;visibility:visible;cursor:default}
+.trading-floor .floor-tabs .paper-delivery:enabled {color:#262c29;background:#ebdab1;border-color:#f4e4c2}
+.mailbox {position:relative;display:block;width:18px;height:13px;margin:0 2px 0 0;border-radius:5px 5px 1px 1px;background:#748e90;border:2px solid #1f3038;box-sizing:content-box;box-shadow:inset 0 -3px #526b72}
+.mailbox::before {content:"";position:absolute;left:3px;top:4px;width:12px;height:3px;background:#27383c;box-shadow:4px 12px 0 -1px #b6a785}
+.mailbox::after {content:"";position:absolute;right:-3px;top:1px;width:5px;height:5px;background:#ce8465;border-bottom:3px solid #754e41}
+.paper-delivery:enabled .mailbox::after {top:-5px;background:#e87153;border-bottom:6px solid #9b5445}
+.courier-lane {position:absolute;pointer-events:none;z-index:1;top:calc(var(--floor-top) + 44px);left:0;right:calc(var(--floor-right) + 73px);height:32px;container-type:inline-size}
+.paper-courier {position:absolute;left:0;width:44px;height:32px;animation:courier-route linear both}
+.paper-courier::before {content:"";display:block;width:100%;height:100%;background:url("assets/dividend/courier.png") 0 0 / 88px 32px no-repeat;image-rendering:pixelated;animation:courier-pedal-small .3s steps(2,end) infinite}
+@keyframes courier-route {from{transform:translateX(-18px)}94%,100%{transform:translateX(calc(100cqw - 44px))}}
+@keyframes courier-pedal-small {to{background-position:-88px 0}}
+.trading-floor .timebox {font-variant-numeric:tabular-nums;min-width:48px}
+.trading-floor .timebox .ds-time-digits {font:26px/1 VT323;color:#ffe0a5}
+.trading-floor .chart-tools button:disabled {opacity:.48}
+.trading-floor .decision .question {color:#fff5dd}
+.trading-floor .command .reveal-dock {display:block;text-align:center;border-radius:4px;padding:6px 4px}
+.trading-floor .reveal-dock .call-result {font:clamp(22px,3vw,32px)/1.12 VT323;white-space:normal}
+.trading-floor .reveal-dock small {font:18px/1.1 VT323}
+@media(max-width:540px){
+ .trading-floor .month-head .eyebrow {font-size:15px;letter-spacing:0}
+ .trading-floor .month-head {max-width:calc(100% - 16px)}
+ .trading-floor .month-head .eyebrow {display:block;max-width:calc(100vw - 205px);line-height:1.05}
+ .trading-floor .month-head h1 {margin-top:13px}
+ .courier-lane {top:calc(var(--floor-top) + 70px)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .paper-delivery.just-delivered::after {content:"";pointer-events:none;position:absolute;left:19px;top:15px;width:16px;height:7px;border:1px solid #8e806a;border-radius:3px;background:linear-gradient(90deg,#eee5ce 40%,#bb7965 40% 58%,#eee5ce 58%);animation:mail-toss .46s ease-out both}
+ .just-delivered .mailbox {animation:mail-settle .42s .27s ease-out both}
+ @keyframes mail-toss {0%{transform:translate(-23px,var(--throw-rise,56px)) rotate(-30deg);opacity:1}50%{transform:translate(-11px,-9px) rotate(9deg);opacity:1}88%{opacity:1}100%{transform:translateY(2px) scale(.65);opacity:0}}
+ @keyframes mail-settle {45%{transform:translateY(2px) rotate(4deg)}75%{transform:translateY(-1px)}}
+}
+
+.paper-courier.delivered {animation:courier-exit .85s ease-in both!important}
+@keyframes courier-exit {from{transform:translateX(calc(100cqw - 44px))}to{transform:translateX(calc(100cqw + 100px))}}
+@media(max-width:540px){.paper-delivery {--throw-rise:79px}}
+.trading-floor .paper-delivery > span {
+  color:inherit;margin:0;white-space:nowrap;font:19px/1 VT323,monospace;
+}
+.trading-floor .decision .question {font:clamp(17px,2.4vw,22px)/1.15 VT323,monospace}
+.trading-floor .month-head .eyebrow {font-size:clamp(16px,1.6vw,20px)}

@@ -2,7 +2,7 @@ let practicing = false;
 import { createDescentEngine } from "./vendor/descent.js";
 import { newsTile, tutorial } from "./desk.js";
 import { chartMarkup, createChart } from "./explorer.js";
-const MOVE_MS = 30000;
+const MOVE_MS = 60000;
 const DELIVERY_MS = 10000;
 let deliveryTimer = 0,
   deliveryDue = 0;
@@ -164,7 +164,7 @@ function home() {
     c = byId.get(prior?.id || dailyId(date));
   create(
     "THE CLOSING CALL",
-    c.company.toUpperCase() + " / " + c.year + " · 12 months · 30s per call",
+    c.company.toUpperCase() + " / " + c.year + " · 12 months · 1 min per call",
   );
   controls.innerHTML =
     '<section class="ds-intro"><div class="ds-intro-inner"><button class="learn" data-act="learn">▷ How to play</button><div class="intro-actions"><button class="edit-promo" data-act="endless"><small>After hours</small><span class="sprite"><img src="assets/dividend/mascot.png" alt=""></span>Endless market</button><button class="ds-begin-btn" data-act="daily">▼ ' +
@@ -189,8 +189,9 @@ function start(m, more = false) {
   mode = m;
   const prior = read(key(m));
   run = (!more && prior) || fresh(m, prior);
-  if (!run.moveDuration) {
-    run.remaining = Math.min(MOVE_MS, run.remaining + (MOVE_MS - 8000));
+  if (run.moveDuration !== MOVE_MS) {
+    const elapsed = Math.max(0, (run.moveDuration ?? 8000) - run.remaining);
+    run.remaining = Math.max(0, MOVE_MS - elapsed);
     run.moveDuration = MOVE_MS;
     save();
   }
@@ -239,7 +240,7 @@ function round() {
     (current + 1) +
     ' of 12">' +
     route +
-    '</div><nav class="floor-tabs" aria-label="Trading floor"><button class="fold-paper" data-view="chart" hidden>← Back to chart</button><button class="paper-delivery" data-view="news" aria-expanded="false" aria-controls="monthly-paper" disabled><i aria-hidden="true"></i> Paper</button></nav>' +
+    '</div><nav class="floor-tabs" aria-label="Trading floor"><button class="fold-paper" data-view="chart" hidden>← Back to chart</button><button class="paper-delivery" data-view="news" aria-expanded="false" aria-controls="monthly-paper" title="Newspaper arrives after 10 seconds" disabled><i class="mailbox" aria-hidden="true"></i><span>Mailbox</span></button></nav><div class="courier-lane" aria-hidden="true"></div>' +
     chartMarkup +
     '<section id="monthly-paper" class="news-room" aria-label="Monthly newspaper" tabindex="0" hidden><div class="broadsheet"><header><small>WALL STREET &nbsp; ✦ &nbsp; MONTHLY EDITION</small><h2>The Dividend Dispatch</h2></header>' +
     run.news
@@ -258,7 +259,7 @@ function round() {
       .join("") +
     '</div></section><div class="command"><div class="decision"><span class="question">Close above or below ' +
     price(cut[4]) +
-    '?</span><div class="call-controls"><button data-act="down" disabled>▼ DOWN</button><button data-act="up" disabled>▲ UP</button></div></div><div class="timebox"><span class="ds-time-digits">30</span><span>SEC</span></div><div class="ds-fuse"><div class="ds-fuse-fill"></div></div></div></section>';
+    '?</span><div class="call-controls"><button data-act="down" disabled>▼ DOWN</button><button data-act="up" disabled>▲ UP</button></div></div><div class="timebox" aria-label="Time remaining"><span class="ds-time-digits">1:00</span></div><div class="ds-fuse"><div class="ds-fuse-fill"></div></div></div></section>';
   const date = new Date(cut[0] + "T12:00:00Z");
   date.setUTCFullYear(date.getUTCFullYear() - 1);
   const from = date.toISOString().slice(0, 10);
@@ -280,7 +281,7 @@ function round() {
     clearTimeout(hold);
     explorer.ready();
     run.paperWait ??= Math.max(0, DELIVERY_MS - (MOVE_MS - remaining));
-    $(".paper-delivery").disabled = run.paperWait > 0;
+    if (!run.paperWait) deliverPaper(false);
     setPhase("answering");
     document
       .querySelectorAll(".call-controls button")
@@ -312,41 +313,41 @@ function round() {
   animation = requestAnimationFrame(playback);
   hold = setTimeout(ready, duration);
 }
+function deliverPaper(animate) {
+  const button = $(".paper-delivery");
+  button.disabled = false;
+  button.title = "Read this month's newspaper";
+  button.querySelector("span").textContent = "Read paper";
+  if (animate) button.classList.add("just-delivered");
+}
 function schedulePaper() {
   if (deliveryTimer || !run.paperWait) return;
+  const lane = $(".courier-lane");
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const rider = document.createElement("i");
+    rider.className = "paper-courier";
+    rider.style.animationDelay = run.paperWait - DELIVERY_MS + "ms";
+    rider.style.animationDuration = DELIVERY_MS + "ms";
+    lane.replaceChildren(rider);
+  }
   deliveryDue = performance.now() + run.paperWait;
   deliveryTimer = setTimeout(() => {
     deliveryTimer = 0;
     run.paperWait = 0;
     save();
-    const button = $(".paper-delivery");
-    button.disabled = false;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const rider = document.createElement("i");
-    rider.className = "paper-courier";
-    rider.setAttribute("aria-hidden", "true");
-    button.parentElement.append(rider);
-    rider.addEventListener("animationend", (e) => {
-      if (e.target === rider) rider.remove();
-    });
-    button.animate(
-      [
-        {
-          transform: "translate(-52px, 16px) rotate(-18deg) scale(.42)",
-          opacity: 0,
-        },
-        {
-          transform: "translate(-24px,-9px) rotate(8deg) scale(.85)",
-          opacity: 1,
-          offset: 0.45,
-        },
-        { transform: "translateY(3px) scale(1.05,.94)", offset: 0.68 },
-        { transform: "translateY(-4px)", offset: 0.83 },
-        { transform: "none" },
-      ],
-      { duration: 640, easing: "ease-out" },
-    );
+    const rider = lane.firstElementChild;
+    if (rider) {
+      rider.classList.add("delivered");
+      rider.addEventListener("animationend", (e) => {
+        if (e.target === rider) rider.remove();
+      });
+    }
+    deliverPaper(true);
   }, run.paperWait);
+}
+function clockText(ms) {
+  const seconds = Math.ceil(ms / 1000);
+  return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 }
 function clock() {
   if (
@@ -361,9 +362,7 @@ function clock() {
   anchor = performance.now();
   base = remaining;
   const relaxed = read("relaxed") === true;
-  $(".ds-time-digits").textContent = relaxed
-    ? "∞"
-    : Math.ceil(remaining / 1000);
+  $(".ds-time-digits").textContent = relaxed ? "∞" : clockText(remaining);
   if (relaxed) {
     run.usedUntimed = true;
     save();
@@ -373,7 +372,7 @@ function clock() {
   clockId = setInterval(() => {
     remaining = Math.max(0, base - performance.now() + anchor);
     run.remaining = remaining;
-    $(".ds-time-digits").textContent = Math.ceil(remaining / 1000);
+    $(".ds-time-digits").textContent = clockText(remaining);
     $(".ds-fuse-fill").style.transform = "scaleX(" + remaining / MOVE_MS + ")";
     engine.setUrgency(1 - remaining / MOVE_MS);
     if (!remaining) call(null);
@@ -385,7 +384,8 @@ function freeze() {
     run.paperWait = Math.max(0, deliveryDue - performance.now());
     clearTimeout(deliveryTimer);
     deliveryTimer = 0;
-    if (!run.paperWait) $(".paper-delivery").disabled = false;
+    $(".courier-lane").replaceChildren();
+    if (!run.paperWait) deliverPaper(false);
     save();
   }
   if (phase === "answering" && clockId) {
@@ -402,6 +402,7 @@ function call(choice) {
   clearFlow();
   explorer.lock();
   $(".floor-tabs").inert = true;
+  $(".courier-lane").replaceChildren();
   setPhase("feedback");
   engine.setUrgency(0);
   const m = issue.months[current],
@@ -521,8 +522,8 @@ function call(choice) {
       ).join("") +
       "</div>";
     card.append(leaf);
-  }, 1330);
-  advance = setTimeout(next, 2400);
+  }, 1550);
+  advance = setTimeout(next, 4000);
 }
 function next() {
   if (phase !== "feedback") return;
@@ -640,7 +641,7 @@ function finish() {
 function menu() {
   freeze();
   panel.innerHTML =
-    '<header><h2 id="panel-title">Market break</h2><button class="close" data-act="close" aria-label="Close">×</button></header><div class="panel-body"><p>The paper arrives by bike after ten seconds. Open it to pause and read. Choose whether the stock will close above or below the marked price. Each correct call earns 100 points.</p><button data-act="learn" class="learn">▷ Practice a call</button><label><input type="checkbox" id="relaxed" ' +
+    '<header><h2 id="panel-title">Market break</h2><button class="close" data-act="close" aria-label="Close">×</button></header><div class="panel-body"><p>The cyclist reaches the mailbox after ten seconds. Open it to pause and read. Choose whether the stock will close above or below the marked price. Each correct call earns 100 points.</p><button data-act="learn" class="learn">▷ Practice a call</button><label><input type="checkbox" id="relaxed" ' +
     (read("relaxed") ? "checked" : "") +
     '> Untimed predictions</label><p>Keyboard: ↑ or W for UP, ↓ or S for DOWN. P pauses.</p></div><footer><button class="quiet" data-act="home">Back to home</button><button class="primary" data-act="close">Resume</button></footer>';
   if (!panel.open) panel.showModal();

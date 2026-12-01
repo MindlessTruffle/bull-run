@@ -899,13 +899,6 @@ legend {
   --mint: #a6edb6;
   --brass: #e8bc69;
 }
-.ds-root[data-phase="intro"] {
-  background:
-    linear-gradient(180deg, #7863cd48, #f6a0783a 45%, #24565726 78%),
-    url(assets/dividend/exchange.jpg) center/cover no-repeat,
-    #47516b;
-  background-blend-mode: soft-light, normal;
-}
 .ds-root .ds-sea {
   opacity: 0;
 }
@@ -2537,15 +2530,16 @@ body,
     font-size: 15px;
   }
 }
-/* Sunset hues from the exchange illustration carry into the controls. */
+/* Candle colors carry through from the tape to each word of the masthead. */
 .ds-root[data-phase="intro"] .ds-title span {
-  color: #fff0bc;
-  text-shadow:
-    2px 3px #3e303f,
-    -1px -1px #594356;
+  --title-ink:#ff988e;
+  --title-halo:#ff796982;
+  color:var(--title-ink);
+  text-shadow:0 2px 0 #30252d,0 0 .09em var(--title-halo),0 0 .25em var(--title-halo);
 }
 .ds-root[data-phase="intro"] .ds-title span:nth-child(n + 7) {
-  color: #c6ffe6;
+  --title-ink:#93efb3;
+  --title-halo:#62e9a28a;
 }
 .ds-root[data-phase="intro"] .ds-tagline {
   color: #fff1cc !important;
@@ -2619,7 +2613,7 @@ body,
   outline: 3px solid #ffe09c;
   outline-offset: 3px;
 }
-@media (max-aspect-ratio: 3/4) { .ds-root[data-phase="intro"] { background-position: center, 83% center; } }
+
 
 /* One continuous trading floor, with a new skyline light each quarter. */
 .ds-root { --horizon: #254c54; --route-light: #a1e8de; --sky-x: 24%; }
@@ -2703,10 +2697,6 @@ body,
 .ds-root[data-season="spring"] { --street: url("assets/dividend/wall-st-spring.png"); --street-sky:#536e80; --street-slate:#293b3c; }
 .ds-root[data-season="summer"] { --street: url("assets/dividend/wall-st-summer.png"); --street-sky:#526b81; --street-slate:#29383e; }
 .ds-root[data-season="autumn"] { --street: url("assets/dividend/wall-st-autumn.png"); --street-sky:#745e71; --street-slate:#3b303b; }
-.ds-root[data-phase="intro"] {
-  background: var(--street) center bottom / auto clamp(270px,56vh,560px) repeat-x var(--street-sky);
-  image-rendering:pixelated;
-}
 .ds-root:not([data-phase="intro"]) {background:var(--street-slate)}
 .trading-floor::before {display:none}
 .chart-plot {isolation:isolate}
@@ -2840,11 +2830,13 @@ body,
   font-family:"Dividend Block";src:url("assets/dividend/month-block.ttf") format("truetype");
   font-weight:400;font-display:swap;
 }
-.ds-root[data-phase="intro"] {background:var(--street-sky)}
-.ds-root[data-phase="intro"]::before {
-  content:"";position:absolute;inset:-3px;z-index:-1;pointer-events:none;
-  background:var(--street) center bottom / auto clamp(220px,45vh,480px) repeat-x var(--street-sky);
-  image-rendering:pixelated;filter:brightness(.76) blur(1.3px);
+.ds-root[data-phase="intro"] {
+  background:linear-gradient(180deg,#15223542,#191f2c27 45%,#141c2c68),
+    url("assets/dividend/home-exchange.webp") center 65% / cover no-repeat #343746;
+  image-rendering:pixelated;
+}
+@media (max-aspect-ratio:3/4) {
+  .ds-root[data-phase="intro"] {background-position:center,77% center}
 }
 .chart-plot::before,.trading-floor .chart-plot::before {
   filter:brightness(.67) blur(2px);opacity:.46;

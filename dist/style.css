@@ -2690,20 +2690,20 @@ body,
 
 /* Street geometry stays familiar as the trading calendar turns. */
 .ds-root {
-  --street: url("assets/dividend/wall-st-winter.png");
+  --street: url("assets/dividend/wall-st-winter-soft.webp");
   --street-sky: #415873;
   --street-slate: #283441;
 }
-.ds-root[data-season="spring"] { --street: url("assets/dividend/wall-st-spring.png"); --street-sky:#536e80; --street-slate:#293b3c; }
-.ds-root[data-season="summer"] { --street: url("assets/dividend/wall-st-summer.png"); --street-sky:#526b81; --street-slate:#29383e; }
-.ds-root[data-season="autumn"] { --street: url("assets/dividend/wall-st-autumn.png"); --street-sky:#745e71; --street-slate:#3b303b; }
+.ds-root[data-season="spring"] { --street: url("assets/dividend/wall-st-spring-soft.webp"); --street-sky:#536e80; --street-slate:#293b3c; }
+.ds-root[data-season="summer"] { --street: url("assets/dividend/wall-st-summer-soft.webp"); --street-sky:#526b81; --street-slate:#29383e; }
+.ds-root[data-season="autumn"] { --street: url("assets/dividend/wall-st-autumn-soft.webp"); --street-sky:#745e71; --street-slate:#3b303b; }
 .ds-root:not([data-phase="intro"]) {background:var(--street-slate)}
 .trading-floor::before {display:none}
 .chart-plot {isolation:isolate}
 .chart-plot::before {
   content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
   background:var(--street) center / cover no-repeat var(--street-sky);
-  image-rendering:pixelated; opacity:.44;
+  image-rendering:auto; opacity:.44;
 
 }
 .floor-tabs [hidden]{display:none}
@@ -2832,8 +2832,8 @@ body,
 }
 .ds-root[data-phase="intro"] {
   background:linear-gradient(180deg,#0b133011,#10132b12 45%,#0a142d30),
-    url("assets/dividend/home-night.webp") center 65% / cover no-repeat #343746;
-  image-rendering:pixelated;
+    url("assets/dividend/home-night-soft.webp") center 65% / cover no-repeat #343746;
+  image-rendering:auto;
 }
 @media (max-aspect-ratio:3/4) {
   .ds-root[data-phase="intro"] {background-position:center,77% center}
@@ -2854,7 +2854,7 @@ body,
 .calendar-turn[data-season]::before {
   content:"";position:absolute;inset:0;z-index:-1;background:
     linear-gradient(#17222d59,#18263055),var(--edition-scene) center 65% / cover no-repeat;
-  image-rendering:pixelated;mask-image:linear-gradient(transparent,#000 18% 80%,transparent);
+  image-rendering:auto;mask-image:linear-gradient(transparent,#000 18% 80%,transparent);
 }
 .calendar-turn[data-season] small {
   background:#22303aec;color:#f4e8cc;padding:2px 8px;margin:0 0 9px;letter-spacing:.15em;
@@ -2865,10 +2865,10 @@ body,
   letter-spacing:-.06em;text-shadow:0 .06em #25303b,.05em .09em #25303b;
 }
 .month-letters i {font-style:normal}
-.calendar-turn[data-season=winter] {--edition-scene:url("assets/dividend/wall-st-winter.png");--month-ink:#dcf4ff;--letter-motion:frost-settle}
-.calendar-turn[data-season=spring] {--edition-scene:url("assets/dividend/wall-st-spring.png");--month-ink:#ffdae6;--letter-motion:petal-open}
-.calendar-turn[data-season=summer] {--edition-scene:url("assets/dividend/wall-st-summer.png");--month-ink:#ffe7a3;--letter-motion:sun-rise}
-.calendar-turn[data-season=autumn] {--edition-scene:url("assets/dividend/wall-st-autumn.png");--month-ink:#ffd5a0;--letter-motion:leaf-tip}
+.calendar-turn[data-season=winter] {--edition-scene:url("assets/dividend/wall-st-winter-soft.webp");--month-ink:#dcf4ff;--letter-motion:frost-settle}
+.calendar-turn[data-season=spring] {--edition-scene:url("assets/dividend/wall-st-spring-soft.webp");--month-ink:#ffdae6;--letter-motion:petal-open}
+.calendar-turn[data-season=summer] {--edition-scene:url("assets/dividend/wall-st-summer-soft.webp");--month-ink:#ffe7a3;--letter-motion:sun-rise}
+.calendar-turn[data-season=autumn] {--edition-scene:url("assets/dividend/wall-st-autumn-soft.webp");--month-ink:#ffd5a0;--letter-motion:leaf-tip}
 .season-fx {position:absolute;inset:0;pointer-events:none}
 .season-fx b {position:absolute;top:20%;width:5px;height:7px;background:var(--month-ink);opacity:.8}
 .calendar-turn[data-season=winter] .season-fx b {width:3px;height:7px;box-shadow:0 0 0 1px #b6d0e16b}
@@ -2943,10 +2943,10 @@ body,
 
 /* Portrait compositions preserve the exchange and its trees on tall screens. */
 @media(max-aspect-ratio:1/1) {
-  .ds-root {--street:url("assets/dividend/portrait-winter.webp")}
-  .ds-root[data-season=spring] {--street:url("assets/dividend/portrait-spring.webp")}
-  .ds-root[data-season=summer] {--street:url("assets/dividend/portrait-summer.webp")}
-  .ds-root[data-season=autumn] {--street:url("assets/dividend/portrait-autumn.webp")}
+  .ds-root {--street:url("assets/dividend/portrait-winter-soft.webp")}
+  .ds-root[data-season=spring] {--street:url("assets/dividend/portrait-spring-soft.webp")}
+  .ds-root[data-season=summer] {--street:url("assets/dividend/portrait-summer-soft.webp")}
+  .ds-root[data-season=autumn] {--street:url("assets/dividend/portrait-autumn-soft.webp")}
 }
 .brand-name {white-space:nowrap}
 .ds-root .brand-name img.brand-mark, #panel .brand-name img.brand-mark {

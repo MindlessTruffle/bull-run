@@ -396,7 +396,7 @@ function clock() {
   schedulePaper();
   anchor = performance.now();
   base = remaining;
-  const relaxed = read("relaxed") === true;
+  const relaxed = mode === "endless" && read("relaxed") === true;
   $(".ds-time-digits").textContent = relaxed ? "∞" : clockText(remaining);
   if (relaxed) {
     run.usedUntimed = true;
@@ -680,10 +680,12 @@ function menu() {
   const homeScreen = phase === "intro";
   panel.innerHTML = `<section class="pause-sheet"><h2 id="panel-title">${homeScreen ? "Settings" : "Paused"}</h2>
     <button class="primary" data-act="close" autofocus>${homeScreen ? "Done" : "Resume"}</button>
-    <label><input type="checkbox" id="relaxed" ${read("relaxed") ? "checked" : ""}> Untimed play</label>
+    ${homeScreen || mode === "endless" ? `<label><input type="checkbox" id="relaxed" ${read("relaxed") ? "checked" : ""}> Untimed Endless</label>` : ""}
     ${homeScreen ? "" : '<button class="quiet" data-act="home">Back to home</button>'}</section>`;
   if (!panel.open) panel.showModal();
-  $("#relaxed").onchange = (e) => write("relaxed", e.target.checked);
+  $("#relaxed")?.addEventListener("change", (e) =>
+    write("relaxed", e.target.checked),
+  );
 }
 panel.onclose = () => {
   clock();

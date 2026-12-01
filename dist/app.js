@@ -1,13 +1,15 @@
 import { createDescentEngine } from "./vendor/descent.js";
 import { newsTile, tutorial } from "./desk.js";
-import { drawTape } from "./tape.js";
+import { chartMarkup, createChart } from "./explorer.js";
+const MOVE_MS = 30000;
+let explorer;
 const $ = (s, p = document) => p.querySelector(s);
 const ocean = $("#ocean"),
   root = $(".ds-root"),
   controls = $("#controls"),
   panel = $("#panel");
-const [archive, schedule] = await Promise.all(
-  ["archive", "schedule"].map((n) =>
+const [archive, schedule, history] = await Promise.all(
+  ["archive", "schedule", "history"].map((n) =>
     fetch("./" + n + ".json").then((r) => r.json()),
   ),
 );
@@ -104,7 +106,8 @@ function fresh(m, previous) {
     queue,
     news,
     results: [],
-    remaining: 8000,
+    remaining: MOVE_MS,
+    moveDuration: MOVE_MS,
     board: (previous?.board || 0) + 1,
     career: previous?.career || 0,
   };
@@ -126,6 +129,7 @@ function notify(text) {
 }
 function create(tag, sub) {
   clearFlow();
+  explorer?.destroy();
   engine?.destroy();
   ocean.dataset.streak = "0";
   engine = createDescentEngine(ocean, {
@@ -145,7 +149,7 @@ function home() {
     c = byId.get(prior?.id || dailyId(date));
   create(
     "THE CLOSING CALL",
-    c.company.toUpperCase() + " / " + c.year + " · 12 months · 2 minutes",
+    c.company.toUpperCase() + " / " + c.year + " · 12 months · 30s per call",
   );
   controls.innerHTML =
     '<section class="ds-intro"><div class="ds-intro-inner"><button class="learn" data-act="learn">▷ How to play</button><div class="intro-actions"><button class="edit-promo" data-act="endless"><small>After hours</small><span class="sprite"><img src="assets/dividend/mascot.png" alt=""></span>Endless market</button><button class="ds-begin-btn" data-act="daily">▼ ' +
@@ -170,6 +174,11 @@ function start(m, more = false) {
   mode = m;
   const prior = read(key(m));
   run = (!more && prior) || fresh(m, prior);
+  if (!run.moveDuration) {
+    run.remaining = Math.min(MOVE_MS, run.remaining + (MOVE_MS - 8000));
+    run.moveDuration = MOVE_MS;
+    save();
+  }
   issue = byId.get(run.id);
   create(issue.company.toUpperCase() + " · " + issue.year, "THE CLOSING CALL");
   engine.restore(run.results.length, "", run.results);
@@ -178,6 +187,7 @@ function start(m, more = false) {
   else round();
 }
 function round() {
+  explorer?.destroy();
   clearFlow();
   setPhase("preview");
   current = run.results.length;
@@ -196,35 +206,57 @@ function round() {
     miniDate(cut[0]) +
     " CLOSE</span><strong>" +
     price(cut[4]) +
-    '</strong></div></header><canvas class="tape" role="img" aria-label="Historical ' +
-    issue.symbol +
-    " candles through " +
-    cut[0] +
-    '"></canvas><aside class="bulletins"><h2>Market wire</h2><div class="stories">' +
+    "</strong></div></header>" +
+    chartMarkup +
+    '<details class="news-drawer"><summary>▤ Market wire · ' +
+    run.news[current].length +
+    '</summary><div class="stories">' +
     run.news[current].map((n) => newsTile(n, miniDate, esc)).join("") +
-    '</div></aside><div class="command"><div class="decision"><span class="question">Month-end close: above or below ' +
+    '</div></details><div class="command"><div class="decision"><span class="question">Month-end close: above or below ' +
     price(cut[4]) +
-    '?</span><div class="call-controls"><button data-act="down" disabled>▼ DOWN</button><button data-act="up" disabled>▲ UP</button></div></div><div class="timebox"><span class="ds-time-digits">8</span><span>SEC</span></div><div class="ds-fuse"><div class="ds-fuse-fill"></div></div></div></section>';
-  const chart = $(".tape"),
-    entered = performance.now();
-  function openTape(t) {
-    const f = matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? 1
-      : Math.min(1, (t - entered) / 320);
-    drawTape(chart, m, Math.round(f * m.cutoff));
-    if (f < 1) animation = requestAnimationFrame(openTape);
-  }
-  animation = requestAnimationFrame(openTape);
+    '?</span><div class="call-controls"><button data-act="down" disabled>▼ DOWN</button><button data-act="up" disabled>▲ UP</button></div></div><div class="timebox"><span class="ds-time-digits">30</span><span>SEC</span></div><div class="ds-fuse"><div class="ds-fuse-fill"></div></div></div></section>';
+  const date = new Date(cut[0] + "T12:00:00Z");
+  date.setUTCFullYear(date.getUTCFullYear() - 1);
+  const from = date.toISOString().slice(0, 10);
+  const known = history[issue.id]
+    .concat(
+      issue.months.slice(0, current).flatMap((v) => v.bars),
+      m.bars.slice(0, m.cutoff + 1),
+    )
+    .filter((b) => b[0] > from);
   remaining = run.remaining;
   save();
-  hold = setTimeout(() => {
+  function ready() {
+    if (phase !== "preview") return;
+    cancelAnimationFrame(animation);
+    clearTimeout(hold);
+    explorer.ready();
     setPhase("answering");
     document
       .querySelectorAll(".call-controls button")
       .forEach((b) => (b.disabled = false));
     if (document.hidden && !panel.open) menu();
     else clock();
-  }, 380);
+  }
+  explorer = createChart(
+    $(".chart-lab"),
+    known,
+    m.bars.length - m.cutoff - 1,
+    ready,
+  );
+  const duration = matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? 300
+      : 2400,
+    entered = performance.now();
+  function playback(t) {
+    if (phase !== "preview") return;
+    const f = Math.min(1, (t - entered) / duration);
+    explorer.replay(duration === 300 ? 1 : f);
+    if (f < 1) animation = requestAnimationFrame(playback);
+  }
+  explorer.replay(duration === 300 ? 1 : 0);
+  animation = requestAnimationFrame(playback);
+  hold = setTimeout(ready, duration);
 }
 function clock() {
   if (phase !== "answering" || panel.open || document.hidden || clockId) return;
@@ -244,8 +276,8 @@ function clock() {
     remaining = Math.max(0, base - performance.now() + anchor);
     run.remaining = remaining;
     $(".ds-time-digits").textContent = Math.ceil(remaining / 1000);
-    $(".ds-fuse-fill").style.transform = "scaleX(" + remaining / 8000 + ")";
-    engine.setUrgency(1 - remaining / 8000);
+    $(".ds-fuse-fill").style.transform = "scaleX(" + remaining / MOVE_MS + ")";
+    engine.setUrgency(1 - remaining / MOVE_MS);
     if (!remaining) call(null);
     else if (Math.floor(remaining / 100) % 5 === 0) save();
   }, 80);
@@ -263,6 +295,8 @@ function call(choice) {
   if (phase !== "answering" || panel.open) return;
   if (clockId && performance.now() - anchor >= base) choice = null;
   clearFlow();
+  explorer.lock();
+  $(".news-drawer").open = false;
   setPhase("feedback");
   engine.setUrgency(0);
   const m = issue.months[current],
@@ -288,7 +322,7 @@ function call(choice) {
         : "The bell got there first.",
   };
   run.results.push(result);
-  run.remaining = 8000;
+  run.remaining = MOVE_MS;
   run.career += hit ? 1 : 0;
   save();
   ocean.dataset.streak = String(streak());
@@ -319,8 +353,7 @@ function call(choice) {
     "The month closed " +
     direction.toUpperCase() +
     ".";
-  const c = $(".tape"),
-    t0 = performance.now(),
+  const t0 = performance.now(),
     duration = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 950;
   const banner = $(".reveal-dock"),
     verdict = banner.innerHTML,
@@ -333,7 +366,12 @@ function call(choice) {
   let printed = m.cutoff;
   function reveal(t) {
     const f = duration ? Math.min(1, (t - t0) / duration) : 1;
-    drawTape(c, m, m.cutoff + Math.round(f * (m.bars.length - 1 - m.cutoff)));
+    explorer.reveal(
+      m.bars.slice(
+        m.cutoff + 1,
+        m.cutoff + 1 + Math.round(f * (m.bars.length - 1 - m.cutoff)),
+      ),
+    );
     const tick = m.cutoff + Math.round(f * (m.bars.length - 1 - m.cutoff));
     if (tick > printed) {
       engine.printTick();
@@ -377,6 +415,7 @@ function next() {
   run.results.length === 12 ? finish() : round();
 }
 function finish() {
+  explorer?.destroy();
   clearFlow();
   setPhase("done");
   engine.finale();
@@ -446,7 +485,7 @@ function finish() {
 function menu() {
   freeze();
   panel.innerHTML =
-    '<header><h2 id="panel-title">Market break</h2><button class="close" data-act="close" aria-label="Close">×</button></header><div class="panel-body"><p>Call the month-end close against the last visible candle. Each session’s candle shows open, high, low and close. Green closed above its open. Red closed below.</p><p>You get eight seconds per call. A correct call earns 100 points. Flat closes credit either direction.</p><button data-act="learn" class="learn">▷ Practice a call</button><label><input type="checkbox" id="relaxed" ' +
+    '<header><h2 id="panel-title">Market break</h2><button class="close" data-act="close" aria-label="Close">×</button></header><div class="panel-body"><p>Replay the past year, then call the month-end close against the decision candle. Drag to pan. Scroll or pinch to zoom. Use Line to connect two prices, or Level to mark one. Each session’s candle shows open, high, low and close. Green closed above its open. Red closed below.</p><p>You get 30 seconds per call. A correct call earns 100 points. Flat closes credit either direction.</p><button data-act="learn" class="learn">▷ Practice a call</button><label><input type="checkbox" id="relaxed" ' +
     (read("relaxed") ? "checked" : "") +
     '> Untimed reading</label><p>Keyboard: ↑ or W for UP, ↓ or S for DOWN. P pauses.</p></div><footer><button class="quiet" data-act="home">Opening bell</button><button class="primary" data-act="close">Resume</button></footer>';
   if (!panel.open) panel.showModal();
@@ -459,10 +498,6 @@ document.addEventListener("visibilitychange", () => {
   else if (!document.hidden) clock();
 });
 window.addEventListener("pagehide", freeze);
-window.addEventListener("resize", () => {
-  if (phase === "answering" && $(".tape"))
-    drawTape($(".tape"), issue.months[current], issue.months[current].cutoff);
-});
 document.addEventListener("keydown", (e) => {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || phase !== "answering")
     return;

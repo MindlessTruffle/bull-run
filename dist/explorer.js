@@ -1,0 +1,383 @@
+// Daily candles are indexed by trading session. Drawings use price/session
+// coordinates so they remain attached when the viewport or scale changes.
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const dateLabel = (d) =>
+  new Date(d + "T12:00Z").toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "2-digit",
+    timeZone: "UTC",
+  });
+export const chartMarkup =
+  '<section class="chart-lab"><div class="chart-tools" role="toolbar" aria-label="Chart controls"><div class="ranges"><button data-range="21">1M</button><button data-range="63">3M</button><button data-range="year">1Y</button></div><div class="instruments"><button data-tool="pan" aria-pressed="true" title="Drag to pan">✥ Pan</button><button data-tool="line" aria-pressed="false" title="Tap two points for a trend line">╱ Line</button><button data-tool="level" aria-pressed="false" title="Tap a price to mark a level">─ Level</button><button data-undo title="Undo last drawing" disabled>↶ Undo</button></div><div class="chart-nav"><button data-zoom="1.35" aria-label="Zoom out">−</button><button data-zoom=".74" aria-label="Zoom in">+</button><button data-reset title="Return to the decision candle">Latest</button></div></div><div class="chart-plot"><canvas class="tape" tabindex="0" role="img" aria-label="Historical candlestick chart. Drag to pan, scroll to zoom, or use left and right arrow keys."></canvas><div class="chart-replay"><span>YEAR IN REVIEW</span><b></b><button type="button">Skip ▸</button></div></div><output class="chart-readout"></output></section>';
+export function createChart(host, known, sealed, onSkip) {
+  const canvas = host.querySelector("canvas"),
+    g = canvas.getContext("2d"),
+    label = host.querySelector("output"),
+    replay = host.querySelector(".chart-replay"),
+    cut = known.length - 1,
+    total = known.length + sealed;
+  let bars = known.slice(),
+    end = total,
+    count = Math.min(35, total),
+    shown = known.length,
+    playing = true,
+    locked = false,
+    tool = "pan",
+    hover = null,
+    anchor = null,
+    drag = null,
+    pinch = null,
+    view;
+  const marks = [],
+    pointers = new Map();
+  function bounds() {
+    count = clamp(count, 10, total);
+    end = clamp(end, count, Math.min(total, known.length + count - 1));
+  }
+  function draw() {
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight;
+    if (w < 10 || h < 10) return;
+    const ratio = Math.min(2, devicePixelRatio || 1);
+    if (
+      canvas.width !== Math.round(w * ratio) ||
+      canvas.height !== Math.round(h * ratio)
+    ) {
+      canvas.width = Math.round(w * ratio);
+      canvas.height = Math.round(h * ratio);
+    }
+    g.setTransform(ratio, 0, 0, ratio, 0, 0);
+    g.clearRect(0, 0, w, h);
+    const left = w > 650 ? 34 : 8,
+      right = w - (w > 650 ? 64 : 47),
+      top = 14,
+      bottom = Math.max(30, h - 25),
+      step = (right - left) / count,
+      start = end - count;
+    const lo = Math.max(0, Math.floor(start)),
+      hi = Math.min(shown, Math.ceil(end)),
+      visible = bars.slice(lo, hi);
+    if (!visible.length) return;
+    const low = Math.min(...visible.map((b) => b[3])),
+      high = Math.max(...visible.map((b) => b[2])),
+      pad = (high - low || 1) * 0.085,
+      min = low - pad,
+      max = high + pad;
+    const x = (i) => left + (i - start + 0.5) * step,
+      y = (p) => bottom - ((p - min) / (max - min)) * (bottom - top);
+    view = {
+      start,
+      step,
+      left,
+      right,
+      top,
+      bottom,
+      x,
+      y,
+      index: (px) => start + (px - left) / step - 0.5,
+      price: (py) => min + ((bottom - py) / (bottom - top)) * (max - min),
+    };
+    function line(ax, ay, bx, by, color, dash = [], width = 1) {
+      g.strokeStyle = color;
+      g.setLineDash(dash);
+      g.lineWidth = width;
+      g.beginPath();
+      g.moveTo(ax, ay);
+      g.lineTo(bx, by);
+      g.stroke();
+      g.setLineDash([]);
+    }
+    g.font = (w > 650 ? "17" : "14") + "px VT323, monospace";
+    g.textAlign = "left";
+    const rows = h < 150 ? 2 : 4;
+    for (let i = 0; i <= rows; i++) {
+      const v = min + (i * (max - min)) / rows,
+        py = y(v);
+      line(left, py, right, py, "#acbeae30");
+      g.fillStyle = "#bdc9bf";
+      g.fillText(v.toFixed(2), right + 4, py + 4);
+    }
+    const tick = Math.max(1, Math.ceil(count / (w > 650 ? 8 : 4)));
+    for (let i = Math.ceil(start / tick) * tick; i < hi; i += tick) {
+      line(x(i), top, x(i), bottom, "#acbeae21");
+      g.fillStyle = "#c0cec2";
+      g.textAlign = "center";
+      g.fillText(
+        dateLabel(bars[i][0]),
+        clamp(x(i), left + 32, right - 30),
+        h - 6,
+      );
+    }
+    g.save();
+    g.beginPath();
+    g.rect(left, 0, right - left, bottom + 1);
+    g.clip();
+    if (!playing && end > cut) {
+      const boundary = x(cut) + step / 2;
+      g.fillStyle = "#0b161949";
+      g.fillRect(boundary, 0, right - boundary, bottom);
+      line(boundary, 0, boundary, bottom, "#f0ca80aa", [3, 4]);
+      line(
+        left,
+        y(known[cut][4]),
+        right,
+        y(known[cut][4]),
+        "#e4bb75aa",
+        [4, 4],
+      );
+      if (shown === known.length && right - boundary > 42) {
+        g.fillStyle = "#c8cbbd";
+        g.textAlign = "center";
+        g.fillText("SEALED", (boundary + right) / 2, top + 14);
+      }
+    }
+    for (let i = lo; i < hi; i++) {
+      const b = bars[i],
+        cx = x(i),
+        body = Math.max(1, step * 0.6);
+      g.fillStyle = b[4] >= b[1] ? "#8ce6a8" : "#f38c84";
+      g.fillRect(
+        Math.round(cx),
+        y(b[2]),
+        Math.max(1, Math.min(2, body * 0.15)),
+        Math.max(1, y(b[3]) - y(b[2])),
+      );
+      g.fillRect(
+        Math.round(cx - body / 2),
+        Math.min(y(b[1]), y(b[4])),
+        body,
+        Math.max(2, Math.abs(y(b[4]) - y(b[1]))),
+      );
+    }
+    function mark(m) {
+      const a = m.a,
+        b = m.b;
+      if (m.type === "level") {
+        line(left, y(a.p), right, y(a.p), "#9be5ef", [5, 3], 2);
+      } else {
+        line(x(a.i), y(a.p), x(b.i), y(b.p), "#f8da8f", [], 2);
+        for (const v of [a, b]) {
+          g.fillStyle = "#ffe5aa";
+          g.fillRect(x(v.i) - 2, y(v.p) - 2, 5, 5);
+        }
+      }
+    }
+    for (const m of marks) mark(m);
+    if (anchor && hover) mark({ type: "line", a: anchor, b: hover });
+    const index = hover ? Math.round(hover.i) : hi - 1;
+    if (hover && !playing) {
+      line(x(index), top, x(index), bottom, "#dcead5a0", [2, 3]);
+      line(left, y(hover.p), right, y(hover.p), "#dcead588", [2, 3]);
+    }
+    g.restore();
+    const b = index < shown ? bars[index] : null;
+    label.textContent = playing
+      ? "Replaying " +
+        dateLabel(known[0][0]) +
+        " – " +
+        dateLabel(bars[hi - 1][0])
+      : anchor
+        ? "Select the second point"
+        : b
+          ? dateLabel(b[0]) +
+            "   O " +
+            b[1].toFixed(2) +
+            "   H " +
+            b[2].toFixed(2) +
+            "   L " +
+            b[3].toFixed(2) +
+            "   C " +
+            b[4].toFixed(2)
+          : "Unrevealed sessions";
+  }
+  function latest() {
+    count = Math.min(35, total);
+    end = total;
+    hover = null;
+    draw();
+  }
+  function zoom(f, frac = 0.5) {
+    const old = count;
+    count = clamp(Math.round(old * f), 10, total);
+    end += (count - old) * (1 - frac);
+    bounds();
+    hover = null;
+    draw();
+  }
+  function point(e) {
+    const r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+  function coord(p) {
+    return { i: clamp(view.index(p.x), 0, total - 1), p: view.price(p.y) };
+  }
+  function interactive() {
+    return !playing && !locked && !!view;
+  }
+  replay.querySelector("button").onclick = onSkip;
+  host.onclick = (e) => {
+    if (!interactive()) return;
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.range) {
+      count =
+        b.dataset.range === "year"
+          ? total
+          : Math.min(total, +b.dataset.range + sealed);
+      end = total;
+      hover = null;
+    }
+    if (b.dataset.tool) {
+      tool = b.dataset.tool;
+      anchor = null;
+      canvas.dataset.tool = tool;
+      for (const t of host.querySelectorAll("[data-tool]"))
+        if (t.tagName === "BUTTON")
+          t.setAttribute("aria-pressed", String(t.dataset.tool === tool));
+    }
+    if (b.hasAttribute("data-undo")) {
+      if (anchor) anchor = null;
+      else marks.pop();
+    }
+    if (b.dataset.zoom) zoom(+b.dataset.zoom);
+    if (b.hasAttribute("data-reset")) latest();
+    host.querySelector("[data-undo]").disabled = !marks.length && !anchor;
+    draw();
+  };
+  canvas.onwheel = (e) => {
+    if (!interactive()) return;
+    e.preventDefault();
+    if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+      end += (e.deltaX || e.deltaY) / view.step;
+      bounds();
+      draw();
+    } else
+      zoom(
+        Math.exp(clamp(e.deltaY, -120, 120) * 0.003),
+        clamp((point(e).x - view.left) / (view.right - view.left), 0, 1),
+      );
+  };
+  canvas.onpointerdown = (e) => {
+    if (!interactive()) return;
+    canvas.setPointerCapture(e.pointerId);
+    const p = point(e);
+    pointers.set(e.pointerId, p);
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      pinch = {
+        distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+        count,
+      };
+      drag = null;
+      anchor = null;
+      return;
+    }
+    drag = { x: p.x, y: p.y, end };
+    hover = coord(p);
+    draw();
+  };
+  canvas.onpointermove = (e) => {
+    if (!interactive()) return;
+    const p = point(e);
+    if (pointers.has(e.pointerId)) pointers.set(e.pointerId, p);
+    if (pinch && pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      count = clamp(
+        Math.round(
+          (pinch.count * pinch.distance) /
+            Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+        ),
+        10,
+        total,
+      );
+      bounds();
+      hover = null;
+    } else if (drag && tool === "pan") {
+      end = drag.end - (p.x - drag.x) / view.step;
+      bounds();
+      hover = coord(p);
+    } else hover = coord(p);
+    draw();
+  };
+  canvas.onpointerup = (e) => {
+    const p = point(e);
+    pointers.delete(e.pointerId);
+    if (pinch) {
+      if (!pointers.size) pinch = null;
+      drag = null;
+      return;
+    }
+    if (interactive() && drag && tool !== "pan") {
+      const here = coord(p);
+      if (tool === "level") marks.push({ type: "level", a: here });
+      else if (anchor) {
+        marks.push({ type: "line", a: anchor, b: here });
+        anchor = null;
+      } else if (Math.hypot(p.x - drag.x, p.y - drag.y) > 5) {
+        marks.push({ type: "line", a: coord(drag), b: here });
+      } else anchor = here;
+      host.querySelector("[data-undo]").disabled = false;
+    }
+    drag = null;
+    draw();
+  };
+  canvas.onpointercancel = (e) => {
+    pointers.delete(e.pointerId);
+    pinch = null;
+    drag = null;
+  };
+  canvas.onpointerleave = () => {
+    if (!drag) {
+      hover = null;
+      draw();
+    }
+  };
+  canvas.onkeydown = (e) => {
+    if (!interactive()) return;
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault();
+      end +=
+        (e.key === "ArrowLeft" ? -1 : 1) * Math.max(1, Math.round(count / 8));
+      bounds();
+      hover = null;
+      draw();
+    } else if (e.key === "+" || e.key === "-")
+      zoom(e.key === "+" ? 0.75 : 1.35);
+    else if (e.key === "Escape") {
+      anchor = null;
+      draw();
+    }
+  };
+  const resize = new ResizeObserver(draw);
+  resize.observe(canvas);
+  return {
+    replay(f) {
+      shown = clamp(Math.round(known.length * f), 1, known.length);
+      end = count = known.length;
+      replay.querySelector("b").textContent = dateLabel(known[shown - 1][0]);
+      draw();
+    },
+    ready() {
+      playing = false;
+      shown = known.length;
+      replay.hidden = true;
+      latest();
+    },
+    lock() {
+      locked = true;
+      anchor = null;
+      hover = null;
+      host.querySelector(".chart-tools").inert = true;
+      latest();
+    },
+    reveal(extra) {
+      bars = known.concat(extra);
+      shown = bars.length;
+      draw();
+    },
+    destroy() {
+      resize.disconnect();
+    },
+  };
+}

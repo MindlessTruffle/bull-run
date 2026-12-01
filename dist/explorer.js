@@ -9,7 +9,7 @@ const dateLabel = (d) =>
     timeZone: "UTC",
   });
 export const chartMarkup =
-  '<section class="chart-lab"><div class="chart-tools" role="toolbar" aria-label="Chart controls"><div class="ranges"><button data-range="21">1M</button><button data-range="63">3M</button><button data-range="year">1Y</button></div><div class="instruments"><button data-tool="pan" aria-pressed="true" title="Drag to pan">✥ Pan</button><button data-tool="line" aria-pressed="false" title="Tap two points for a trend line">╱ Line</button><button data-tool="level" aria-pressed="false" title="Tap a price to mark a level">─ Level</button><button data-tool="pen" aria-pressed="false" title="Draw a freehand stroke">✎ Pen</button><button data-undo title="Undo last drawing" disabled>↶ Undo</button></div><div class="chart-nav"><button data-zoom="1.35" aria-label="Zoom out">−</button><button data-zoom=".74" aria-label="Zoom in">+</button><button data-fit aria-pressed="false" title="Show full price range">Fit Y</button><button data-reset title="Return to the decision candle">Latest</button></div></div><div class="chart-plot"><canvas class="tape" tabindex="0" role="img" aria-label="Historical candlestick chart. Drag to pan, scroll to zoom, or use left and right arrow keys."></canvas><div class="chart-replay"><span>YEAR IN REVIEW</span><b></b><button type="button">Skip ▸</button></div></div><output class="chart-readout"></output></section>';
+  '<section class="chart-lab"><div class="chart-tools" role="toolbar" aria-label="Chart controls"><div class="ranges"><button data-range="21">1M</button><button data-range="63">3M</button><button data-range="year">1Y</button></div><div class="instruments"><button data-tool="pan" aria-pressed="true" title="Drag to pan">✥ Pan</button><button data-tool="line" aria-pressed="false" title="Tap two points for a trend line">╱ Line</button><button data-tool="level" aria-pressed="false" title="Tap a price to mark a level">─ Level</button><button data-tool="pen" aria-pressed="false" title="Draw a freehand stroke">✎ Pen</button><button data-undo title="Undo last drawing" disabled>↶ Undo</button></div><div class="chart-nav"><button data-zoom="1.35" aria-label="Zoom out">−</button><button data-zoom=".74" aria-label="Zoom in">+</button><button data-fit aria-pressed="true" title="Show full price range">Fit Y</button><button data-reset title="Return to the decision candle">Latest</button></div></div><div class="chart-plot"><canvas class="tape" tabindex="0" role="img" aria-label="Historical candlestick chart. Drag to pan, scroll to zoom, or use left and right arrow keys."></canvas><div class="chart-replay"><span>YEAR IN REVIEW</span><b></b><button type="button">Skip ▸</button></div></div><output class="chart-readout"></output></section>';
 export function createChart(host, known, sealed, onSkip) {
   const canvas = host.querySelector("canvas"),
     g = canvas.getContext("2d"),
@@ -23,7 +23,7 @@ export function createChart(host, known, sealed, onSkip) {
     shown = known.length,
     playing = true,
     locked = false,
-    fitY = false,
+    fitY = true,
     yShift = 0,
     tool = "pan",
     hover = null,
@@ -32,6 +32,9 @@ export function createChart(host, known, sealed, onSkip) {
     drag = null,
     pinch = null,
     view;
+  const floor = host.closest(".trading-floor");
+  let topInset = 5,
+    bottomInset = 20;
   const marks = [],
     pointers = new Map();
   function bounds() {
@@ -54,8 +57,8 @@ export function createChart(host, known, sealed, onSkip) {
     g.clearRect(0, 0, w, h);
     const left = w > 650 ? 34 : 8,
       right = w - (w > 650 ? 64 : 47),
-      top = 5,
-      bottom = Math.max(30, h - 20),
+      top = topInset,
+      bottom = Math.max(top + 30, h - bottomInset),
       step = (right - left) / count,
       start = end - count;
     const lo = Math.max(0, Math.floor(start)),
@@ -117,12 +120,12 @@ export function createChart(host, known, sealed, onSkip) {
       g.fillText(
         dateLabel(bars[i][0]),
         clamp(x(i), left + 32, right - 30),
-        h - 6,
+        bottom + 15,
       );
     }
     g.save();
     g.beginPath();
-    g.rect(left, 0, right - left, bottom + 1);
+    g.rect(left, top - 3, right - left, bottom - top + 4);
     g.clip();
     if (!playing && end > cut) {
       const boundary = x(cut) + step / 2;
@@ -202,6 +205,7 @@ export function createChart(host, known, sealed, onSkip) {
       line(left, y(hover.p), right, y(hover.p), "#dcead588", [2, 3]);
     }
     g.restore();
+    host.classList.toggle("inspecting", !!hover || !!anchor);
     const b = index < shown ? bars[index] : null;
     label.textContent = playing
       ? "Replaying " +
@@ -408,8 +412,27 @@ export function createChart(host, known, sealed, onSkip) {
       draw();
     }
   };
-  const resize = new ResizeObserver(draw);
+  function resizePlot() {
+    if (floor && canvas.clientHeight) {
+      const rect = canvas.getBoundingClientRect();
+      topInset = Math.max(
+        5,
+        floor.querySelector(".year-route").getBoundingClientRect().bottom -
+          rect.top +
+          15,
+      );
+      bottomInset = Math.max(
+        20,
+        rect.bottom -
+          host.querySelector(".chart-tools").getBoundingClientRect().top +
+          19,
+      );
+    }
+    draw();
+  }
+  const resize = new ResizeObserver(resizePlot);
   resize.observe(canvas);
+  if (floor) resize.observe(host.querySelector(".chart-tools"));
   return {
     replay(f) {
       shown = clamp(Math.round(known.length * f), 1, known.length);

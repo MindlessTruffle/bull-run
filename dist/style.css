@@ -2744,3 +2744,99 @@ body,
   @keyframes paper-delivered {from{transform:translateX(45px) rotate(4deg);opacity:0}70%{transform:translateX(-3px) rotate(-1deg)}to{transform:none;opacity:1}}
   @keyframes paper-unroll {from{clip-path:inset(0 0 92%);transform:perspective(900px) rotateX(-12deg)}to{clip-path:inset(0);transform:none}}
 }
+
+/* The tape is the stage. Only the controls themselves intercept chart gestures. */
+.ds-root:has(.trading-floor) {
+  --floor-top:max(8px,env(safe-area-inset-top));
+  --floor-bottom:max(8px,env(safe-area-inset-bottom));
+  --floor-left:max(10px,env(safe-area-inset-left));
+  --floor-right:max(10px,env(safe-area-inset-right));
+}
+.ds-root:has(.trading-floor) .ds-hud {display:none}
+.ds-root:has(.trading-floor) #menu,.ds-root:has(.trading-floor) .ds-mute {
+  position:absolute;top:var(--floor-top);left:auto;right:var(--floor-right);
+  width:40px;height:40px;z-index:14;color:#ccd4cf;
+  border:0;box-shadow:none;background:transparent!important;
+}
+.ds-root:has(.trading-floor) .ds-mute {right:calc(var(--floor-right) + 40px)}
+.trading-floor {
+  --dock:62px;position:absolute;inset:0;display:block;padding:0;
+  background:var(--street-slate);border:0;border-radius:0;box-shadow:none;
+}
+.trading-floor .chart-lab,.trading-floor .chart-plot {
+  position:absolute;inset:0;display:block;border:0;box-shadow:none;background:transparent;
+}
+.trading-floor .chart-lab {z-index:0}
+.trading-floor .chart-plot::before {background-size:auto min(65%,375px);opacity:.32}
+.trading-floor .month-head,.trading-floor .year-route,.trading-floor .floor-tabs,
+.trading-floor .command,.trading-floor .news-room {position:absolute;z-index:2}
+.trading-floor .month-head {top:var(--floor-top);left:var(--floor-left);padding:0;pointer-events:none}
+.trading-floor .month-head .eyebrow {font:17px/1 VT323;color:var(--route-light);letter-spacing:.08em}
+.trading-floor .month-head h1 {font:clamp(30px,4vw,53px)/.95 VT323;margin:2px 0;color:#f6efd9;text-shadow:1px 2px #243139}
+.trading-floor .year-route {top:calc(var(--floor-top) + clamp(52px,5vw + 19px,75px));left:var(--floor-left);width:clamp(130px,16vw,210px);margin:0;gap:2px;pointer-events:none}
+.trading-floor .year-route i {height:3px;animation:none}
+.trading-floor .floor-tabs {top:var(--floor-top);right:calc(var(--floor-right) + 84px);padding:0}
+.trading-floor .floor-tabs button {min-height:40px;padding:3px 9px;gap:6px;font-size:19px;box-shadow:none}
+.trading-floor .chart-tools {
+  position:absolute;z-index:2;left:50%;bottom:calc(var(--floor-bottom) + var(--dock) + 4px);
+  transform:translateX(-50%);width:max-content;max-width:calc(100% - var(--floor-left) - var(--floor-right));
+  box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:10px;
+  padding:0;border:0;background:transparent;pointer-events:none;
+}
+.trading-floor .chart-tools >div {gap:0;margin:0;pointer-events:auto;background:#28343bdc;border-radius:4px}
+.trading-floor .chart-tools button {border:0;background:transparent;color:#d8e0da;font:18px/1 VT323;min-height:40px;padding:3px 8px;white-space:nowrap}
+.trading-floor .chart-tools button[aria-pressed=true] {background:#465953;color:#c8ffda;border-radius:4px}
+.trading-floor .chart-tools button:hover {color:white;background:#41505a}
+.trading-floor .chart-readout {
+  pointer-events:none;position:absolute;left:50%;transform:translateX(-50%);
+  top:calc(var(--floor-top) + 3px);padding:4px 8px;width:max-content;max-width:90%;
+  min-height:0;border:0;background:#233039ef;color:#f2e1b8;opacity:0;
+}
+.trading-floor .chart-readout::after {content:none}
+.trading-floor .inspecting .chart-readout {opacity:1}
+.trading-floor .chart-replay {z-index:2;left:50%;top:42%;transform:translateX(-50%);white-space:nowrap}
+.trading-floor .command {left:50%;bottom:var(--floor-bottom);transform:translateX(-50%);width:min(560px,calc(100% - var(--floor-left) - var(--floor-right)));box-sizing:border-box;padding:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;border:0;background:transparent}
+.trading-floor .decision {display:flex;gap:10px;align-items:center}
+.trading-floor .decision .question {font:20px/1 VT323;color:#f8eedc;text-shadow:0 1px 3px #101a22;margin:0}
+.trading-floor .decision .call-controls {flex:1;min-width:145px;gap:5px}
+.trading-floor .command .call-controls button {min-height:44px;font-size:25px}
+.trading-floor .timebox {color:#efdba2}
+.trading-floor .ds-fuse {height:2px;opacity:.65}
+.trading-floor .news-room {inset:calc(var(--floor-top) + 82px) 0 var(--floor-bottom);z-index:3}
+.trading-floor.reading-news .chart-lab,.trading-floor.reading-news .command {display:none}
+.trading-floor .reveal-dock {background:#223039e8;border:0}
+.calendar-turn {position:absolute;z-index:3;left:50%;top:37%;padding:0 0 6px;text-align:center;background:#f0e5c5;color:#37352e;box-shadow:3px 4px #17252b;font:clamp(28px,4vw,48px)/1 VT323;transform:translateX(-50%) rotate(-3deg);pointer-events:none}
+.calendar-turn small {display:block;margin-bottom:3px;background:#954f43;color:#fff3d8;font:16px VT323;letter-spacing:.1em}
+.calendar-turn span {display:block;padding:1px 16px}
+@media(max-width:720px){
+  .trading-floor {--dock:72px}
+  .trading-floor .chart-tools {display:grid;grid-template-columns:auto auto;gap:1px 5px}
+  .trading-floor .chart-tools .ranges {grid-area:1/1}
+  .trading-floor .chart-tools .chart-nav {grid-area:1/2}
+  .trading-floor .chart-tools .instruments {grid-area:2/1/3/3}
+  .trading-floor .chart-tools button {flex:1;min-width:32px;font-size:17px}
+  .trading-floor .decision {display:block}
+  .trading-floor .decision .question {margin-bottom:4px;font-size:18px}
+  .trading-floor .inspecting .chart-readout {top:calc(var(--floor-top) + 65px)}
+}
+@media(max-height:480px) and (min-width:500px) {
+  .trading-floor {--dock:48px}
+  .trading-floor .chart-tools {display:flex;gap:4px}
+  .trading-floor .chart-tools button {min-height:32px;min-width:24px;padding-inline:5px;font-size:16px}
+  .trading-floor .decision {display:flex}
+  .trading-floor .month-head h1 {font-size:28px}
+  .trading-floor .year-route {top:calc(var(--floor-top) + 48px)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .calendar-turn {animation:turn-calendar 1.07s both;transform-origin:50% 0}
+  @keyframes turn-calendar {
+    0% {opacity:0;transform:translate(-50%,12px) rotate(8deg)}
+    20%,76% {opacity:1;transform:translateX(-50%) rotate(-3deg)}
+    100% {opacity:0;transform:perspective(480px) translate(-52%,-15px) rotateX(65deg) rotate(-9deg)}
+  }
+  .trading-floor .chart-plot::after {inset:10% 2% 18%;opacity:.3;background:radial-gradient(ellipse at 16% 30%,var(--drift,#cadbe3) 0 1px,transparent 2px),radial-gradient(ellipse at 68% 15%,var(--drift,#cadbe3) 0 1.5px,transparent 2px),radial-gradient(ellipse at 84% 72%,var(--drift,#cadbe3) 0 1px,transparent 2px);background-size:370px 280px;animation:exchange-air 15s ease-in-out infinite alternate;z-index:-1}
+  [data-season=spring] {--drift:#ecb9c3}
+  [data-season=summer] {--drift:#e6c382}
+  [data-season=autumn] {--drift:#ffa066}
+  @keyframes exchange-air {from{transform:translate(-4px,-10px);opacity:.12}to{transform:translate(7px,12px);opacity:.38}}
+}

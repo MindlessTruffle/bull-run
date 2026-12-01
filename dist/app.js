@@ -203,12 +203,6 @@ function round() {
     cut = m.bars[m.cutoff],
     label = monthName(current) + " " + issue.year;
   const quarter = Math.floor(current / 3);
-  const chapters = [
-    "Opening bell",
-    "Finding momentum",
-    "The long run",
-    "Closing stretch",
-  ];
   root.dataset.quarter = String(quarter);
   root.dataset.season = wallStreetSeason(current);
   const route = Array.from(
@@ -227,23 +221,17 @@ function round() {
   engine.descendToRound(current, label, 350);
   controls.innerHTML =
     '<section class="trading-floor"><header class="month-head"><div><span class="eyebrow">' +
-    "Q" +
-    (quarter + 1) +
+    esc(issue.symbol) +
     " · " +
-    chapters[quarter] +
-    " / " +
-    issue.symbol +
+    (current + 1) +
+    " / 12" +
     "</span><h1>" +
     label +
-    '</h1></div><div class="quote"><span>' +
-    miniDate(cut[0]) +
-    " CLOSE</span><strong>" +
-    price(cut[4]) +
-    '</strong></div></header><div class="year-route" aria-label="Month ' +
+    '</h1></div></header><div class="year-route" aria-label="Month ' +
     (current + 1) +
     ' of 12">' +
     route +
-    '</div><nav class="floor-tabs" aria-label="Trading floor"><button class="fold-paper" data-view="chart" hidden>← Fold paper · Back to chart</button><button class="paper-delivery" data-view="news" aria-expanded="false" aria-controls="monthly-paper" disabled><i aria-hidden="true"></i> Read the paper</button></nav>' +
+    '</div><nav class="floor-tabs" aria-label="Trading floor"><button class="fold-paper" data-view="chart" hidden>← Back to chart</button><button class="paper-delivery" data-view="news" aria-expanded="false" aria-controls="monthly-paper" disabled><i aria-hidden="true"></i> Paper</button></nav>' +
     chartMarkup +
     '<section id="monthly-paper" class="news-room" aria-label="Monthly newspaper" tabindex="0" hidden><div class="broadsheet"><header><small>WALL STREET &nbsp; ✦ &nbsp; MONTHLY EDITION</small><h2>The Dividend Dispatch</h2></header>' +
     run.news
@@ -260,7 +248,7 @@ function round() {
       )
       .reverse()
       .join("") +
-    '</div></section><div class="command"><div class="decision"><span class="question">Month-end close vs. ' +
+    '</div></section><div class="command"><div class="decision"><span class="question">Close above or below ' +
     price(cut[4]) +
     '?</span><div class="call-controls"><button data-act="down" disabled>▼ DOWN</button><button data-act="up" disabled>▲ UP</button></div></div><div class="timebox"><span class="ds-time-digits">30</span><span>SEC</span></div><div class="ds-fuse"><div class="ds-fuse-fill"></div></div></div></section>';
   const date = new Date(cut[0] + "T12:00:00Z");
@@ -453,21 +441,17 @@ function call(choice) {
   animation = requestAnimationFrame(reveal);
   hold = setTimeout(() => {
     if (phase !== "feedback") return;
-    engine.showLanded(result);
-    $(".ds-landed .tname").textContent = hit
-      ? streak() >= 3
-        ? "DAILY DIVIDEND ×" + streak()
-        : "BULLSEYE"
-      : "CLOSING BELL";
-    $(".ds-landed .tpts").textContent = "+" + points + " PTS";
-    const stamp = document.createElement("strong");
-    stamp.className = "settlement " + (hit ? "paid" : "closed");
-    stamp.textContent =
-      (current % 3 === 2
-        ? "Q" + (Math.floor(current / 3) + 1) + " COMPLETE · "
-        : "") +
-      (hit ? (streak() > 1 ? "STREAK ×" + streak() : "+100 PTS") : "CLOSED");
-    card.append(stamp);
+    const leaf = document.createElement("div");
+    leaf.className = "calendar-turn";
+    leaf.setAttribute("aria-hidden", "true");
+    const nextLabel = current === 11 ? "Year closed" : monthName(current + 1);
+    leaf.innerHTML =
+      "<small>" +
+      (current === 11 ? issue.year : "NEXT BELL") +
+      "</small><span>" +
+      nextLabel +
+      "</span>";
+    card.append(leaf);
   }, 1330);
   advance = setTimeout(next, 2400);
 }

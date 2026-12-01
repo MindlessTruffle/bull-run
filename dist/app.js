@@ -142,7 +142,13 @@ function create(tag, sub) {
   $(".ds-title").setAttribute("role", "heading");
   $(".ds-title").setAttribute("aria-level", "1");
 }
+function wallStreetSeason(month) {
+  return ["winter", "spring", "summer", "autumn"][
+    Math.floor(((month + 1) % 12) / 3)
+  ];
+}
 function home() {
+  root.dataset.season = wallStreetSeason(new Date().getUTCMonth());
   run = null;
   delete root.dataset.quarter;
   setPhase("intro");
@@ -204,6 +210,7 @@ function round() {
     "Closing stretch",
   ];
   root.dataset.quarter = String(quarter);
+  root.dataset.season = wallStreetSeason(current);
   const route = Array.from(
     { length: 12 },
     (_, i) =>
@@ -236,9 +243,9 @@ function round() {
     (current + 1) +
     ' of 12">' +
     route +
-    '</div><nav class="floor-tabs" aria-label="Trading floor"><button data-view="chart" aria-pressed="true">Chart</button><button data-view="news" aria-pressed="false">News</button></nav>' +
+    '</div><nav class="floor-tabs" aria-label="Trading floor"><button class="fold-paper" data-view="chart" hidden>← Fold paper · Back to chart</button><button class="paper-delivery" data-view="news" aria-expanded="false" aria-controls="monthly-paper" disabled><i aria-hidden="true"></i> Read the paper</button></nav>' +
     chartMarkup +
-    '<section class="news-room" aria-label="News archive" hidden><h2>Market wire</h2>' +
+    '<section id="monthly-paper" class="news-room" aria-label="Monthly newspaper" tabindex="0" hidden><div class="broadsheet"><header><small>WALL STREET &nbsp; ✦ &nbsp; MONTHLY EDITION</small><h2>The Dividend Dispatch</h2></header>' +
     run.news
       .slice(0, current + 1)
       .map(
@@ -253,7 +260,7 @@ function round() {
       )
       .reverse()
       .join("") +
-    '</section><div class="command"><div class="decision"><span class="question">Month-end close vs. ' +
+    '</div></section><div class="command"><div class="decision"><span class="question">Month-end close vs. ' +
     price(cut[4]) +
     '?</span><div class="call-controls"><button data-act="down" disabled>▼ DOWN</button><button data-act="up" disabled>▲ UP</button></div></div><div class="timebox"><span class="ds-time-digits">30</span><span>SEC</span></div><div class="ds-fuse"><div class="ds-fuse-fill"></div></div></div></section>';
   const date = new Date(cut[0] + "T12:00:00Z");
@@ -276,6 +283,7 @@ function round() {
     cancelAnimationFrame(animation);
     clearTimeout(hold);
     explorer.ready();
+    $(".paper-delivery").disabled = false;
     setPhase("answering");
     document
       .querySelectorAll(".call-controls button")
@@ -579,7 +587,7 @@ function finish() {
 function menu() {
   freeze();
   panel.innerHTML =
-    '<header><h2 id="panel-title">Market break</h2><button class="close" data-act="close" aria-label="Close">×</button></header><div class="panel-body"><p>Check News anytime. Choose whether the stock will close above or below the marked price. Each correct call earns 100 points.</p><button data-act="learn" class="learn">▷ Practice a call</button><label><input type="checkbox" id="relaxed" ' +
+    '<header><h2 id="panel-title">Market break</h2><button class="close" data-act="close" aria-label="Close">×</button></header><div class="panel-body"><p>Open the delivered newspaper anytime. Choose whether the stock will close above or below the marked price. Each correct call earns 100 points.</p><button data-act="learn" class="learn">▷ Practice a call</button><label><input type="checkbox" id="relaxed" ' +
     (read("relaxed") ? "checked" : "") +
     '> Untimed predictions</label><p>Keyboard: ↑ or W for UP, ↓ or S for DOWN. P pauses.</p></div><footer><button class="quiet" data-act="home">Back to home</button><button class="primary" data-act="close">Resume</button></footer>';
   if (!panel.open) panel.showModal();
@@ -639,9 +647,12 @@ document.addEventListener("click", async (e) => {
     setPhase(news ? "news" : "answering");
     $(".trading-floor").classList.toggle("reading-news", news);
     $(".news-room").hidden = !news;
-    document
-      .querySelectorAll("[data-view]")
-      .forEach((b) => b.setAttribute("aria-pressed", String(b === tab)));
+    const delivery = $(".paper-delivery"),
+      fold = $(".fold-paper");
+    delivery.setAttribute("aria-expanded", String(news));
+    delivery.hidden = news;
+    fold.hidden = !news;
+    (news ? fold : delivery).focus();
     if (!news) clock();
     return;
   }

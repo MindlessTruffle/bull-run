@@ -16,10 +16,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - name: Version the homepage stylesheet
+      - name: Version the game entry points
         working-directory: dist
         run: |
           stylesheet="style.${GITHUB_SHA}.css"
+          script="app.${GITHUB_SHA}.js"
+          cp app.js "$script"
+          sed -i "s|src=\"app.js\"|src=\"$script\"|" index.html
           cp style.css "$stylesheet"
           sed -i "s|href=\"style.css\"|href=\"$stylesheet\"|" index.html
           grep -Fq "href=\"$stylesheet\"" index.html

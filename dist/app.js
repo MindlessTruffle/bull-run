@@ -3,7 +3,7 @@ import { createDescentEngine } from "./vendor/descent.js";
 import { newsTile, tutorial } from "./desk.js";
 import { chartMarkup, createChart } from "./explorer.js";
 const MOVE_MS = 60000;
-const DELIVERY_MS = 10000;
+const DELIVERY_MS = 4000;
 let deliveryTimer = 0,
   deliveryDue = 0;
 let explorer;
@@ -27,6 +27,23 @@ const esc = (s) =>
         c
       ],
   );
+// Keep the company name as readable text, including inside highlighted headlines.
+const brandAliases = { amzn: "amazon", aapl: "apple", aws: "amazon" };
+function brandText(value) {
+  return esc(value).replace(
+    /\b(Amazon|Apple|AMZN|AAPL|AWS|Roku|Nokia|HTC|Yahoo)\b/gi,
+    (name) => {
+      const key = name.toLowerCase();
+      return (
+        '<span class="brand-name"><img class="brand-mark" alt="" src="assets/dividend/logo-' +
+        (brandAliases[key] || key) +
+        '.png">' +
+        name +
+        "</span>"
+      );
+    },
+  );
+}
 const monthName = (i) =>
   new Date(Date.UTC(2000, i, 1)).toLocaleString("en-US", {
     month: "long",
@@ -146,6 +163,8 @@ function create(tag, sub) {
     subline: sub,
   });
   engine.intro();
+  $(".ds-tagline").innerHTML = brandText(tag);
+  $(".ds-subline").innerHTML = brandText(sub);
   $(".ds-title").setAttribute("role", "heading");
   $(".ds-title").setAttribute("aria-level", "1");
 }
@@ -164,7 +183,7 @@ function home() {
     c = byId.get(prior?.id || dailyId(date));
   create(
     "THE CLOSING CALL",
-    c.company.toUpperCase() + " / " + c.year + " · 12 months · 1 min per call",
+    c.company.toUpperCase() + " / " + c.year + " · 12 calls · 1 min each",
   );
   controls.innerHTML =
     '<section class="ds-intro"><div class="ds-intro-inner"><button class="learn" data-act="learn">▷ How to play</button><div class="intro-actions"><button class="edit-promo" data-act="endless"><small>After hours</small><span class="sprite"><img src="assets/dividend/mascot.png" alt=""></span>Endless market</button><button class="ds-begin-btn" data-act="daily">▼ ' +
@@ -176,7 +195,7 @@ function home() {
     ' ▼</button></div><div class="ds-intro-meta"><span>' +
     date +
     " UTC · " +
-    esc(c.symbol) +
+    brandText(c.symbol) +
     '</span><button data-act="menu">Settings</button></div></div></section>';
 }
 const total = () => run.results.reduce((s, r) => s + r.points, 0);
@@ -229,7 +248,7 @@ function round() {
   engine.descendToRound(current, label, 350);
   controls.innerHTML =
     '<section class="trading-floor"><header class="month-head"><div><span class="eyebrow">' +
-    esc(issue.symbol) +
+    brandText(issue.symbol) +
     " · " +
     (current + 1) +
     " / 12 · " +
@@ -240,7 +259,7 @@ function round() {
     (current + 1) +
     ' of 12">' +
     route +
-    '</div><nav class="floor-tabs" aria-label="Trading floor"><button class="fold-paper" data-view="chart" hidden>← Back to chart</button><button class="paper-delivery" data-view="news" aria-expanded="false" aria-controls="monthly-paper" title="Newspaper arrives after 10 seconds" disabled><i class="mailbox" aria-hidden="true"></i><span>Mailbox</span></button></nav><div class="courier-lane" aria-hidden="true"></div>' +
+    '</div><nav class="floor-tabs" aria-label="Trading floor"><button class="fold-paper" data-view="chart" hidden>← Back to chart</button><button class="paper-delivery" data-view="news" aria-expanded="false" aria-controls="monthly-paper" title="Newspaper arrives after 4 seconds" disabled><i class="mailbox" aria-hidden="true"></i><span>Mailbox</span></button></nav><div class="courier-lane" aria-hidden="true"></div><span class="delivery-status sr-only" role="status"></span>' +
     chartMarkup +
     '<section id="monthly-paper" class="news-room" aria-label="Monthly newspaper" tabindex="0" hidden><div class="broadsheet"><header><small>WALL STREET &nbsp; ✦ &nbsp; MONTHLY EDITION</small><h2>The Dividend Dispatch</h2></header>' +
     run.news
@@ -252,7 +271,7 @@ function round() {
           " " +
           issue.year +
           "</h3>" +
-          items.map((n) => newsTile(n, miniDate, esc)).join("") +
+          items.map((n) => newsTile(n, miniDate, brandText)).join("") +
           "</section>",
       )
       .reverse()
@@ -280,6 +299,11 @@ function round() {
     cancelAnimationFrame(animation);
     clearTimeout(hold);
     explorer.ready();
+    if (run.deliveryDuration !== DELIVERY_MS && run.paperWait != null) {
+      const elapsed = (run.deliveryDuration ?? 10000) - run.paperWait;
+      run.paperWait = Math.max(0, DELIVERY_MS - Math.max(0, elapsed));
+    }
+    run.deliveryDuration = DELIVERY_MS;
     run.paperWait ??= Math.max(0, DELIVERY_MS - (MOVE_MS - remaining));
     if (!run.paperWait) deliverPaper(false);
     setPhase("answering");
@@ -318,7 +342,16 @@ function deliverPaper(animate) {
   button.disabled = false;
   button.title = "Read this month's newspaper";
   button.querySelector("span").textContent = "Read paper";
-  if (animate) button.classList.add("just-delivered");
+  if (animate) {
+    $(".delivery-status").textContent =
+      "Newspaper delivered. Open the mailbox to read.";
+    button.classList.add("just-delivered");
+    button.addEventListener("animationend", function settled(e) {
+      if (e.animationName !== "mail-arrived") return;
+      button.classList.remove("just-delivered");
+      button.removeEventListener("animationend", settled);
+    });
+  }
 }
 function schedulePaper() {
   if (deliveryTimer || !run.paperWait) return;
@@ -574,7 +607,7 @@ function finish() {
         : "Board " + run.board + " · " + run.career + " career hits",
     ) +
     '</span></header><h1 tabindex="-1">' +
-    issue.company +
+    brandText(issue.company) +
     " <small>" +
     issue.year +
     '</small></h1><div class="report-stats"><div><strong>' +
@@ -626,22 +659,24 @@ function finish() {
             '<p><a target="_blank" rel="noopener" href="' +
             esc(n.url) +
             '">' +
-            esc(n.title) +
+            brandText(n.title) +
             "</a> · " +
-            esc(n.source) +
+            brandText(n.source) +
             "</p>",
         )
         .join("") +
       '<a target="_blank" rel="noopener" href="https://finance.yahoo.com/quote/' +
       issue.symbol +
-      '/history/">Historical prices · Yahoo Finance</a></div><footer><button data-act="close">Back to report</button></footer>';
+      '/history/">Historical prices · ' +
+      brandText("Yahoo Finance") +
+      '</a></div><footer><button data-act="close">Back to report</button></footer>';
     panel.showModal();
   };
 }
 function menu() {
   freeze();
   panel.innerHTML =
-    '<header><h2 id="panel-title">Market break</h2><button class="close" data-act="close" aria-label="Close">×</button></header><div class="panel-body"><p>The cyclist reaches the mailbox after ten seconds. Open it to pause and read. Choose whether the stock will close above or below the marked price. Each correct call earns 100 points.</p><button data-act="learn" class="learn">▷ Practice a call</button><label><input type="checkbox" id="relaxed" ' +
+    '<header><h2 id="panel-title">Market break</h2><button class="close" data-act="close" aria-label="Close">×</button></header><div class="panel-body"><p>The cyclist reaches the mailbox after four seconds. Open it to pause and read. Choose whether the stock will close above or below the marked price. Each correct call earns 100 points.</p><button data-act="learn" class="learn">▷ Practice a call</button><label><input type="checkbox" id="relaxed" ' +
     (read("relaxed") ? "checked" : "") +
     '> Untimed predictions</label><p>Keyboard: ↑ or W for UP, ↓ or S for DOWN. P pauses.</p></div><footer><button class="quiet" data-act="home">Back to home</button><button class="primary" data-act="close">Resume</button></footer>';
   if (!panel.open) panel.showModal();

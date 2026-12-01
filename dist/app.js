@@ -187,13 +187,13 @@ function home() {
     c.company.toUpperCase() + " / " + c.year + " · 12 calls · 1 min each",
   );
   controls.innerHTML =
-    '<section class="ds-intro"><div class="ds-intro-inner"><button class="learn" data-act="learn"><img class="ticker-guide" src="assets/dividend/ticker-pal.png" alt=""> How to play</button><div class="intro-actions"><button class="edit-promo" data-act="endless"><small>After hours</small>Endless market</button><button class="ds-begin-btn" data-act="daily">▼ ' +
+    '<section class="ds-intro"><div class="ds-intro-inner"><button class="learn" data-act="learn"><img class="ticker-guide" src="assets/dividend/ticker-pal.png" alt=""> How to play</button><div class="intro-actions"><button class="edit-promo" data-act="endless"><small>After hours</small><img class="endless-icon" src="assets/dividend/endless.png" alt="">Endless market</button><button class="ds-begin-btn" data-act="daily"><img class="action-sprite" src="assets/dividend/play.png" alt=""> ' +
     (prior?.results.length === 12
       ? "DAILY RECEIPT"
       : prior
         ? "RESUME DAILY"
         : "PLAY DAILY") +
-    ' ▼</button></div><div class="ds-intro-meta"><span>' +
+    '</button></div><div class="ds-intro-meta"><span>' +
     date +
     " UTC · " +
     brandText(c.symbol) +
@@ -260,7 +260,7 @@ function round() {
     (current + 1) +
     ' of 12">' +
     route +
-    '</div><nav class="floor-tabs" aria-label="Trading floor"><button class="fold-paper" data-view="chart" hidden>← Back to chart</button><button class="paper-delivery" data-view="news" aria-expanded="false" aria-controls="monthly-paper" title="Newspaper arrives after 4 seconds" disabled><i class="mailbox" aria-hidden="true"></i><span>Mailbox</span></button></nav><div class="courier-lane" aria-hidden="true"></div><span class="delivery-status sr-only" role="status"></span>' +
+    '</div><nav class="floor-tabs" aria-label="Trading floor"><button class="fold-paper" data-view="chart" hidden><img class="action-sprite point-back" src="assets/dividend/play.png" alt=""> Back to chart</button><button class="paper-delivery" data-view="news" aria-expanded="false" aria-controls="monthly-paper" title="Newspaper arrives after 4 seconds" disabled><img class="mailbox" src="assets/dividend/mail-empty.png" alt=""><span>Mailbox</span></button></nav><div class="courier-lane" aria-hidden="true"></div><span class="delivery-status sr-only" role="status"></span>' +
     chartMarkup +
     '<section id="monthly-paper" class="news-room" aria-label="Monthly newspaper" tabindex="0" hidden><div class="broadsheet"><header><small>WALL STREET &nbsp; ✦ &nbsp; MONTHLY EDITION</small><h2>The Dividend Dispatch</h2></header>' +
     run.news
@@ -279,7 +279,7 @@ function round() {
       .join("") +
     '</div></section><div class="command"><div class="decision"><span class="question">Close above or below ' +
     price(cut[4]) +
-    '?</span><div class="call-controls"><button data-act="down" disabled>▼ DOWN</button><button data-act="up" disabled>▲ UP</button></div></div><div class="timebox" aria-label="Time remaining"><span class="ds-time-digits">1:00</span></div><div class="ds-fuse"><div class="ds-fuse-fill"></div></div></div></section>';
+    '?</span><div class="call-controls"><button data-act="down" disabled><img class="action-sprite point-down" src="assets/dividend/play.png" alt=""> DOWN</button><button data-act="up" disabled><img class="action-sprite point-up" src="assets/dividend/play.png" alt=""> UP</button></div></div><div class="timebox" aria-label="Time remaining"><span class="ds-time-digits">1:00</span></div><div class="ds-fuse"><div class="ds-fuse-fill"></div></div></div></section>';
   const date = new Date(cut[0] + "T12:00:00Z");
   date.setUTCFullYear(date.getUTCFullYear() - 1);
   const from = date.toISOString().slice(0, 10);
@@ -341,6 +341,7 @@ function round() {
 function deliverPaper(animate) {
   const button = $(".paper-delivery");
   button.disabled = false;
+  button.querySelector(".mailbox").src = "assets/dividend/mail-full.png";
   button.title = "Read this month's newspaper";
   button.querySelector("span").textContent = "Read paper";
   if (animate) {

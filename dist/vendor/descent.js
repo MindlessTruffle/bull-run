@@ -888,9 +888,8 @@ export function createDescentEngine(e, n = {}) {
     ea = d();
   ea.acquire(e);
   let en = e.querySelector(".ds-mute"),
-    es = '<path d="M2 6h3l4-4v12l-4-4H2z"/>',
-    eo = `<svg viewBox="0 0 20 16" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">${es}<rect x="11" y="6" width="2" height="4"/><rect x="15" y="3" width="2" height="10"/></svg>`,
-    ed = `<svg viewBox="0 0 20 16" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">${es}<rect x="11" y="5" width="2" height="2"/><rect x="13" y="7" width="2" height="2"/><rect x="15" y="9" width="2" height="2"/><rect x="15" y="5" width="2" height="2"/><rect x="11" y="9" width="2" height="2"/></svg>`,
+    eo = '<img class="control-sprite" src="assets/dividend/sound-on.png" alt="">',
+    ed = '<img class="control-sprite" src="assets/dividend/sound-off.png" alt="">',
     ec = () => {
       let e = ea.isMuted();
       ((en.innerHTML = e ? ed : eo),

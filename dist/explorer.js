@@ -18,7 +18,7 @@ export const chartMarkup = `<section class="chart-lab">
       <button data-tool="pan" aria-label="Pan" aria-pressed="true" title="Drag to pan">${toolIcon("pan")}</button>
       <button data-tool="line" aria-label="Trend line" aria-pressed="false" title="Trend line: connect two points">${toolIcon("line")}</button>
       <button data-tool="level" aria-label="Price level" aria-pressed="false" title="Mark a price level">${toolIcon("level")}</button>
-      <button data-tool="pen" aria-label="Freehand pen" aria-pressed="false" title="Draw freehand">${toolIcon("pen")}</button>
+      <button data-tool="pen" aria-label="Freehand pen" aria-pressed="false" title="Draw freehand">${toolIcon("pencil")}</button>
       <button data-undo aria-label="Undo drawing" title="Undo last drawing" disabled>${toolIcon("undo")}</button>
     </div>
     <div class="chart-nav">
@@ -27,7 +27,7 @@ export const chartMarkup = `<section class="chart-lab">
       <button data-fit aria-pressed="true" title="Fit price range">Fit Y</button>
       <button data-reset aria-label="Latest candle" title="Return to latest candle">${toolIcon("latest")}</button>
     </div>
-  </div><div class="chart-plot"><canvas class="tape" tabindex="0" role="img" aria-label="Historical candlestick chart. Drag to pan, scroll to zoom, or use left and right arrow keys."></canvas><div class="chart-replay"><span>YEAR IN REVIEW</span><b></b><button type="button">Skip ▸</button></div></div><output class="chart-readout"></output></section>`;
+  </div><div class="chart-plot"><canvas class="tape" tabindex="0" role="img" aria-label="Historical candlestick chart. Drag to pan, scroll to zoom, or use left and right arrow keys."></canvas><div class="chart-replay"><span>YEAR IN REVIEW</span><b></b><button type="button">Skip <img class="action-sprite" src="assets/dividend/play.png" alt=""></button></div></div><output class="chart-readout"></output></section>`;
 export function createChart(host, known, sealed, onSkip) {
   const canvas = host.querySelector("canvas"),
     g = canvas.getContext("2d"),

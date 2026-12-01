@@ -54,7 +54,7 @@ export function tutorial(root, onExit, daily) {
   scene.innerHTML = `<header><div><small>OPENING BELL · PRACTICE</small><h1>Read the tape</h1></div><button class="skip-tutorial">Skip tutorial</button></header>
   <div class="candle-key"><i></i><span><b>Body</b> Open to close<br><b>Wick</b> High to low</span><span class="color-key">Green rises<br><em>Red falls</em></span></div>
   ${chartMarkup}
-  <footer><h2 aria-live="polite">Will it close above $10?</h2><div><button data-demo="down">▼ Down</button><button data-demo="up">▲ Up</button></div></footer>`;
+  <footer><h2 aria-live="polite">Will it close above $10?</h2><div><button data-demo="down"><img class="action-sprite point-down" src="assets/dividend/play.png" alt=""> Down</button><button data-demo="up"><img class="action-sprite point-up" src="assets/dividend/play.png" alt=""> Up</button></div></footer>`;
   const siblings = [...root.children].filter((el) => !el.inert);
   siblings.forEach((el) => (el.inert = true));
   root.append(scene);

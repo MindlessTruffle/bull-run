@@ -31,5 +31,3 @@ Night homepage and portrait seasonal scenery use built-in ImageGen. Portrait bri
 
 The stationary tutorial mascot and eight chart tools use one transparent built-in ImageGen sprite sheet. Art brief: a smiling brass ticker printer with mint glass, coral cheeks and a receipt, alongside a pan glove, trend line, level, pencil, undo, zoom out, zoom in and latest-candle arrow. All share chunky square pixels, navy outlines and mint/brass highlights.
 The remaining control sprites use a second transparent ImageGen sheet with Ticker as the visual reference. The brief specified isolated 8-bit silhouettes, navy outlines, mint, brass, cream and coral, matching mailbox and speaker states, an infinity loop, menu bars, a single-shaft pencil, rolled newspaper and play triangle. The exported icons use solid palette colors at their display dimensions.
-
-Sound sources, edits, and licenses are listed in the [audio credits](dist/assets/audio/CREDITS.md).

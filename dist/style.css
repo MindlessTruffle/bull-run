@@ -2881,8 +2881,8 @@ body,
   .month-letters i {animation:var(--letter-motion) .58s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--letter)*20ms)}
   .season-fx b {animation:street-fall 1.3s linear both;animation-delay:calc(var(--n)*-83ms)}
   .calendar-turn[data-season=summer] .season-fx b {animation-direction:reverse}
-  .calendar-turn.next-month[data-season] {animation:month-pass 3.45s both}
-  @keyframes month-pass {0%,100%{opacity:0}12.8%,83%{opacity:1}}
+  .calendar-turn.next-month[data-season] {animation:month-pass 2.95s both}
+  @keyframes month-pass {0%,100%{opacity:0}15%,80%{opacity:1}}
   @keyframes edition-pass {0%,100%{opacity:0}18%,76%{opacity:1}}
   @keyframes frost-settle {from{opacity:0;transform:translateY(-.45em)}75%{transform:translateY(.05em)}}
   @keyframes petal-open {from{opacity:0;transform:translateY(.2em) scale(.55) rotate(-9deg)}}

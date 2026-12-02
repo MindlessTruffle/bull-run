@@ -622,7 +622,7 @@ function call(choice) {
     engine.marketCue("turn", leaf.dataset.season);
     card.append(leaf);
   }, Math.max(1550, duration + 600));
-  advance = setTimeout(next, Math.max(4000, duration + 3050) + (current < 11 && !replayJanuary ? 1000 : 0));
+  advance = setTimeout(next, Math.max(4000, duration + 3050) + (current < 11 && !replayJanuary ? 500 : 0));
 }
 function showPayout(banner, result, chain) {
   const beats = payoutBeats(chain);

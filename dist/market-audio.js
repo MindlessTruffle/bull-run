@@ -1,15 +1,14 @@
-import { playClip } from "./packed-sounds.js";
+import { soundExchange } from "./exchange-sound.js";
 // Short, dry transients keep the tape legible; longer pitched tails belong to payoffs.
 const ladder = [0, 3, 5, 7, 10, 12, 15, 17];
+const reelMelody = [0, 4, 7, 4, 2, 5, 9, 7, 4, 7, 11, 12];
 const transpose = (root, semitones) => root * 2 ** (semitones / 12);
 
 export function payoutBeats(streak) {
-  const chain = Math.max(1, Math.min(12, streak));
-  const phrase = [0, 4, 7, 12, 7, 11, 14, 19, 12, 16, 19, 24, 16, 19, 24];
-  const spacing = .067 - chain * .0018;
-  return phrase.slice(0, chain + 3).map((semi, i) => ({
-    semi, at: .048 + i * spacing,
-  }));
+  const notes = [0, 4, 7, 12];
+  if (streak >= 3) notes.push(16, 19);
+  if (streak >= 6) notes.push(24);
+  return notes.map((semi, i) => ({ semi, at: 0.048 + i * 0.061 }));
 }
 
 export function playMarketCue(mix, { name, direction, season, beat = 0, progress = 0, streak = 0 }) {
@@ -34,8 +33,13 @@ export function playMarketCue(mix, { name, direction, season, beat = 0, progress
       tone("sawtooth", direction === "up" ? 195 : 392, direction === "up" ? 392 : 195, 0.096, 0.16, 0.018, 1400);
       noise(0.025, 4200, 1400, 0.12, 0.095);
       break;
+    case "reel-start":
+    case "reel-tick":
     case "print": {
-      const note = transpose(220, ladder[Math.min(7, Math.floor(progress * 8))]);
+      const interval = name === "print"
+        ? ladder[Math.min(7, Math.floor(progress * 8))]
+        : reelMelody[beat % reelMelody.length];
+      const note = transpose(220, interval);
       noise(0.027, 3400, 900, 0.12);
       tone("triangle", note * 1.03, note, 0.072, 0.14);
       tone("sine", note / 2, note / 2, 0.044, 0.09);
@@ -46,23 +50,19 @@ export function playMarketCue(mix, { name, direction, season, beat = 0, progress
       const notes = payoutBeats(streak);
       notes.forEach(({semi, at}, i) => {
         const pitch = transpose(392, semi);
-        strike(pitch, at, 0.15);
-        if (streak > 1 && i % 3 === 0) tone("triangle", pitch / 4, pitch / 4, .15, .12, at);
+        strike(pitch, at, 0.18);
         if (i === notes.length - 1) {
           strike(pitch / 2, at + 0.09, 0.12);
-          if (streak >= 3) tone("triangle", pitch * .75, undefined, .32, .10, at + .018);
-          if (streak >= 6) tone("sine", pitch * .625, undefined, .43, .10, at + .045);
           tone("sine", pitch, pitch, 0.32, 0.055, at + 0.16);
         }
       });
       break;
     }
     case "miss":
-      // A short kick drives into sustained sub-bass. Its octave carries on phones.
-      tone("sine", 148, 51, .085, .49);
-      mix.tone({ f0:55, f1:39, a:.022, hold:.15, dur:.48, peak:.49, delay:.046 });
-      mix.tone({ type:"triangle", f0:111, f1:80, a:.012, hold:.08, dur:.34, peak:.21, delay:.05, lp:560 });
-      noise(.041, 900, 220, .13);
+      impact(55, 0.30);
+      tone("sawtooth", 277, 139, 0.18, 0.15, 0.012, 1050);
+      tone("triangle", 147, 98, 0.24, 0.18, 0.13);
+      noise(0.09, 1700, 240, 0.12, 0.14);
       break;
     case "mail":
       noise(0.032, 3400, 620, 0.14);
@@ -85,16 +85,9 @@ export function playMarketCue(mix, { name, direction, season, beat = 0, progress
       tone("triangle", 640, 390, 0.048, 0.16);
       noise(0.015, 2700, 750, 0.085);
       break;
-    case "reel-start":
-      playClip(mix, name, { gain: .84 });
-      break;
-    case "reel-tick":
-      playClip(mix, name, { rate: .90 + beat * .025, gain: .60 });
-      break;
     case "bell":
     case "turn":
-      playClip(mix, "bell", { gain: .55 });
-      if (name === "turn" && season) playClip(mix, season, { gain: .33 });
+      soundExchange(mix, name === "turn" ? season : undefined);
       break;
     case "guide":
       strike(659.25, 0, 0.10);

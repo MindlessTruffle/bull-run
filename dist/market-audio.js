@@ -88,7 +88,7 @@ export function playMarketCue(mix, { name, direction, season, beat = 0, progress
     case "bell":
     case "turn":
       playClip(mix, "bell", { gain: .55 });
-      if (name === "turn" && season) playClip(mix, season, { gain: .94 });
+      if (name === "turn" && season) playClip(mix, season, { gain: .33 });
       break;
     case "guide":
       strike(659.25, 0, 0.10);

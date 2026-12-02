@@ -274,9 +274,10 @@ export function createChart(host, known, sealed, onSkip, sound) {
     hover = null;
     draw();
   }
-  function zoom(f, frac = 0.5) {
+  function zoom(f, frac = 0.5, continuous = false) {
     const old = count;
     count = clamp(Math.round(old * f), 10, total);
+    zoomSound(old, continuous);
     end += (count - old) * (1 - frac);
     bounds();
     hover = null;
@@ -297,6 +298,12 @@ export function createChart(host, known, sealed, onSkip, sound) {
       sound(name);
     }
   }
+  function zoomSound(previous, continuous) {
+    if (count === previous) return;
+    const cue = count < previous ? "zoom-in" : "zoom-out";
+    if (continuous) gestureSound(cue, 160);
+    else sound(cue);
+  }
   function interactive() {
     return !playing && !locked && !!view;
   }
@@ -305,6 +312,7 @@ export function createChart(host, known, sealed, onSkip, sound) {
     if (!interactive()) return;
     const b = e.target.closest("button");
     if (!b) return;
+    const previous = count;
     if (b.dataset.range) {
       heldScale = null;
       yShift = 0;
@@ -337,15 +345,19 @@ export function createChart(host, known, sealed, onSkip, sound) {
     }
     if (b.dataset.zoom) zoom(+b.dataset.zoom);
     if (b.hasAttribute("data-reset")) latest();
+    if (!b.dataset.zoom) {
+      if ((b.dataset.range || b.hasAttribute("data-reset")) && previous !== count) zoomSound(previous, false);
+      else sound("switch");
+    }
     host.querySelector("[data-undo]").disabled = !marks.length && !anchor;
     draw();
   };
   canvas.onwheel = (e) => {
     if (!interactive()) return;
     e.preventDefault();
-    gestureSound("switch", 180);
     if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
       holdScale();
+      gestureSound("pan", 180);
       end += (e.deltaX || e.deltaY) / view.step;
       bounds();
       draw();
@@ -353,11 +365,12 @@ export function createChart(host, known, sealed, onSkip, sound) {
       zoom(
         Math.exp(clamp(e.deltaY, -120, 120) * 0.003),
         clamp((point(e).x - view.left) / (view.right - view.left), 0, 1),
+        true,
       );
   };
   canvas.onpointerdown = (e) => {
     if (!interactive()) return;
-    sound(tool === "pan" ? "switch" : "mark");
+    if (tool !== "pan" && pointers.size === 0) sound("mark");
     canvas.setPointerCapture(e.pointerId);
     const p = point(e);
     pointers.set(e.pointerId, p);
@@ -387,14 +400,16 @@ export function createChart(host, known, sealed, onSkip, sound) {
     if (pointers.has(e.pointerId)) pointers.set(e.pointerId, p);
     if (draft && drag) gestureSound("draw");
     if (pinch && pointers.size === 2) {
-      gestureSound("switch", 180);
+      const previous = count;
       const [a, b] = [...pointers.values()];
       count = clamp(pinch.count * pinch.distance / Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), 10, total);
+      zoomSound(previous, true);
       const fraction = ((a.x + b.x) / 2 - view.left) / (view.right - view.left);
       end = pinch.session + count * (1 - fraction);
       bounds();
       hover = null;
     } else if (drag && tool === "pan") {
+      if (drag.x !== p.x || drag.y !== p.y) gestureSound("pan", 240);
       end = drag.end - (p.x - drag.x) / view.step;
       yShift = drag.yShift + (p.y - drag.y) * drag.unit;
       bounds();
@@ -457,7 +472,7 @@ export function createChart(host, known, sealed, onSkip, sound) {
     if (!interactive()) return;
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       e.preventDefault();
-      gestureSound("switch", 180);
+      gestureSound("pan", 180);
       holdScale();
       end +=
         (e.key === "ArrowLeft" ? -1 : 1) * Math.max(1, Math.round(count / 8));
@@ -465,7 +480,7 @@ export function createChart(host, known, sealed, onSkip, sound) {
       hover = null;
       draw();
     } else if (e.key === "+" || e.key === "-")
-      zoom(e.key === "+" ? 0.75 : 1.35);
+      zoom(e.key === "+" ? 0.75 : 1.35, 0.5, e.repeat);
     else if (e.key === "Escape" && (anchor || draft)) {
       e.preventDefault();
       draft = null;

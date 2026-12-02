@@ -66,6 +66,16 @@ export function playMarketCue(mix, { name, direction, season, beat = 0, progress
       noise(0.075, 1200, 4200, 0.16);
       noise(0.085, 3300, 650, 0.11, 0.064);
       break;
+    case "zoom-in":
+    case "zoom-out": {
+      const inward = name === "zoom-in";
+      tone("sine", inward ? 260 : 680, inward ? 680 : 260, 0.13, 0.18);
+      tone("triangle", inward ? 390 : 1020, inward ? 1020 : 390, 0.10, 0.062, 0.015);
+      break;
+    }
+    case "pan":
+      noise(0.047, 1550, 630, 0.12, 0, 320);
+      break;
     case "switch":
       tone("triangle", 640, 390, 0.048, 0.16);
       noise(0.015, 2700, 750, 0.085);

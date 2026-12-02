@@ -859,7 +859,6 @@ document.addEventListener("click", e => {
   if (e.target.closest('[data-act="daily"], [data-act="endless"], [data-act="learn"], [data-act="home"], [data-act="more"], [data-act="share"], [data-month], .guide-note button[aria-label], .chart-replay button, .month-review a')) engine.marketCue("switch");
 }, true);
 document.addEventListener("click", async (e) => {
-  if (phase === "answering" && e.target.closest(".chart-tools button:enabled")) engine.marketCue("switch");
   const tab = e.target.closest("[data-view]");
   if (tab && (phase === "answering" || phase === "news")) {
     const news = tab.dataset.view === "news";

@@ -62,8 +62,12 @@ export function createChart(host, known, sealed, onSkip, sound) {
     view;
   const ranges = [...host.querySelectorAll("[data-range]")];
   let lastRangeCount, revealStart, heldScale;
-  let revealCount = 10;
-  for (let i = 0; i < 5; i++) revealCount = Math.round(revealCount * 1.35);
+  function revealSessions() {
+    const width = canvas.clientWidth;
+    const plotWidth = width - (width > 650 ? 98 : 55);
+    // Widen the time window on desktops while leaving room for thicker candles.
+    return Math.min(total, Math.round(58 * Math.sqrt(Math.max(280, plotWidth) / 335)));
+  }
   const floor = host.closest(".trading-floor");
   let topInset = 5,
     bottomInset = 20;
@@ -531,7 +535,7 @@ export function createChart(host, known, sealed, onSkip, sound) {
       replay.hidden = true;
       const index = camera ? known.findIndex(bar => bar[0] === camera.date) : -1;
       if (index < 0) return latest();
-      count = camera.count;
+      count = camera.responsiveZoom ? revealSessions() : camera.count;
       end = index + 0.5 + count / 2;
       const opening = known.slice(index);
       const startCenter = (camera.min + camera.max) / 2;
@@ -554,18 +558,18 @@ export function createChart(host, known, sealed, onSkip, sound) {
       anchor = null;
       hover = null;
       host.querySelector(".chart-tools").inert = true;
-      const closingBars = known.slice(-Math.ceil(revealCount / 2)).concat(upcoming);
+      const focusedCount = revealSessions();
+      const closingBars = known.slice(-Math.ceil(focusedCount / 2)).concat(upcoming);
       const low = Math.min(...closingBars.map(bar => bar[3]));
       const high = Math.max(...closingBars.map(bar => bar[2]));
       const pad = (high - low || 1) * 0.025;
-      revealStart = { count, center: end - count / 2, min: view.min, max: view.max,
+      revealStart = { count, focusedCount, center: end - count / 2, min: view.min, max: view.max,
         half: (high - low + 2 * pad) / 2, path: [known[cut], ...upcoming] };
       yShift = 0;
     },
     reveal(extra, approach, progress) {
       const ease = 1 - (1 - approach) ** 3;
-      const focusedCount = Math.min(total, revealCount);
-      count = revealStart.count + (focusedCount - revealStart.count) * ease;
+      count = revealStart.count + (revealStart.focusedCount - revealStart.count) * ease;
       const center = cut + 0.5 + sealed * progress;
       end = revealStart.center + (center - revealStart.center) * ease + count / 2;
       const price = cameraPrice(revealStart.path, sealed * progress);
@@ -578,7 +582,7 @@ export function createChart(host, known, sealed, onSkip, sound) {
       draw();
     },
     closingView() {
-      return { date: bars.at(-1)[0], count, min: view.min, max: view.max };
+      return { date: bars.at(-1)[0], count, responsiveZoom: true, min: view.min, max: view.max };
     },
     destroy() {
       resize.disconnect();

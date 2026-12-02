@@ -1,6 +1,16 @@
 // Daily candles are indexed by trading session. Drawings use price/session
 // coordinates so they remain attached when the viewport or scale changes.
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const bodyCenter = bar => (bar[1] + bar[4]) / 2;
+
+function cameraPrice(bars, position) {
+  const index = Math.floor(position);
+  const fraction = position - index;
+  const ease = fraction * fraction * (3 - 2 * fraction);
+  const from = bodyCenter(bars[index]);
+  return from + (bodyCenter(bars[Math.min(index + 1, bars.length - 1)]) - from) * ease;
+}
+
 const dateLabel = (d) =>
   new Date(d + "T12:00Z").toLocaleDateString("en-US", {
     month: "short",
@@ -523,16 +533,17 @@ export function createChart(host, known, sealed, onSkip, sound) {
       if (index < 0) return latest();
       count = camera.count;
       end = index + 0.5 + count / 2;
-      // Keep the closing candle anchored. Expand the price axis only if the
-      // next month's known sessions would otherwise fall outside the plot.
-      const opening = known.slice(index + 1);
-      const padding = (camera.max - camera.min) * 0.02;
-      const low = Math.min(camera.min, ...opening.map(bar => bar[3] - padding));
-      const high = Math.max(camera.max, ...opening.map(bar => bar[2] + padding));
-      heldScale = {
-        min: camera.min + (low - camera.min) * progress,
-        max: camera.max + (high - camera.max) * progress,
-      };
+      const opening = known.slice(index);
+      const startCenter = (camera.min + camera.max) / 2;
+      const position = (opening.length - 1) * progress;
+      // Blend from the saved viewport, including saves from earlier versions.
+      const center = cameraPrice(opening, position) +
+        (startCenter - bodyCenter(opening[0])) * (1 - progress);
+      const span = camera.max - camera.min;
+      const wickSpan = Math.max(...opening.map(bar =>
+        2.2 * Math.max(bar[2] - bodyCenter(bar), bodyCenter(bar) - bar[3])));
+      const half = (span + Math.max(0, wickSpan - span) * progress) / 2;
+      heldScale = { min: center - half, max: center + half };
       bounds();
       draw();
     },
@@ -548,7 +559,7 @@ export function createChart(host, known, sealed, onSkip, sound) {
       const high = Math.max(...closingBars.map(bar => bar[2]));
       const pad = (high - low || 1) * 0.025;
       revealStart = { count, center: end - count / 2, min: view.min, max: view.max,
-        targetMin: low - pad, targetMax: high + pad };
+        half: (high - low + 2 * pad) / 2, path: [known[cut], ...upcoming] };
       yShift = 0;
     },
     reveal(extra, approach, progress) {
@@ -557,9 +568,10 @@ export function createChart(host, known, sealed, onSkip, sound) {
       count = revealStart.count + (focusedCount - revealStart.count) * ease;
       const center = cut + 0.5 + sealed * progress;
       end = revealStart.center + (center - revealStart.center) * ease + count / 2;
+      const price = cameraPrice(revealStart.path, sealed * progress);
       heldScale = {
-        min: revealStart.min + (revealStart.targetMin - revealStart.min) * ease,
-        max: revealStart.max + (revealStart.targetMax - revealStart.max) * ease,
+        min: revealStart.min + (price - revealStart.half - revealStart.min) * ease,
+        max: revealStart.max + (price + revealStart.half - revealStart.max) * ease,
       };
       bars = known.concat(extra);
       shown = bars.length;

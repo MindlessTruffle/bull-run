@@ -277,7 +277,7 @@ function round() {
     (current + 1) +
     ' of 12">' +
     route +
-    '</div><nav class="floor-tabs" aria-label="Trading floor"><button class="fold-paper" data-view="chart" hidden><img class="action-sprite point-back" src="assets/dividend/play.png" alt=""> Back to chart</button><button class="paper-delivery" data-view="news" aria-expanded="false" aria-controls="monthly-paper" title="Newspaper arrives after 4 seconds" disabled><img class="mailbox" src="assets/dividend/mail-empty.png" alt=""><span>Mailbox</span></button></nav><div class="courier-lane" aria-hidden="true"></div><span class="delivery-status sr-only" role="status"></span>' +
+    '</div><nav class="floor-tabs" aria-label="Trading floor"><button class="fold-paper" data-view="chart" hidden><img class="action-sprite point-back" src="assets/dividend/play.png" alt=""> Back to chart</button><button class="paper-delivery" data-view="news" aria-expanded="false" aria-controls="monthly-paper" title="Newspaper arrives after 4 seconds" disabled><img class="mailbox" src="assets/dividend/mail-empty.png" alt=""><span>Paper · 4s</span></button></nav><span class="delivery-status sr-only" role="status"></span>' +
     chartMarkup +
     '<section id="monthly-paper" class="news-room" aria-label="Monthly newspaper" tabindex="0" hidden><div class="broadsheet"><header><small>WALL STREET &nbsp; ✦ &nbsp; MONTHLY EDITION</small><h2>The Dividend Dispatch</h2></header>' +
     run.news
@@ -316,7 +316,7 @@ function round() {
     save();
     cancelAnimationFrame(animation);
     clearTimeout(hold);
-    explorer.ready();
+    explorer.ready(current && run.camera?.month === current ? run.camera : null);
     if (run.deliveryDuration !== DELIVERY_MS && run.paperWait != null) {
       const elapsed = (run.deliveryDuration ?? 10000) - run.paperWait;
       run.paperWait = Math.max(0, DELIVERY_MS - Math.max(0, elapsed));
@@ -324,6 +324,7 @@ function round() {
     run.deliveryDuration = DELIVERY_MS;
     run.paperWait ??= Math.max(0, DELIVERY_MS - (MOVE_MS - remaining));
     if (!run.paperWait) deliverPaper(false);
+    else schedulePaper();
     setPhase("answering");
     document
       .querySelectorAll(".call-controls button")
@@ -391,28 +392,21 @@ function deliverPaper(animate) {
 }
 function schedulePaper() {
   if (deliveryTimer || !run.paperWait) return;
-  const lane = $(".courier-lane");
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    const rider = document.createElement("i");
-    rider.className = "paper-courier";
-    rider.style.animationDelay = run.paperWait - DELIVERY_MS + "ms";
-    rider.style.animationDuration = DELIVERY_MS + "ms";
-    lane.replaceChildren(rider);
-  }
   deliveryDue = performance.now() + run.paperWait;
-  deliveryTimer = setTimeout(() => {
-    deliveryTimer = 0;
-    run.paperWait = 0;
-    save();
-    const rider = lane.firstElementChild;
-    if (rider) {
-      rider.classList.add("delivered");
-      rider.addEventListener("animationend", (e) => {
-        if (e.target === rider) rider.remove();
-      });
+  function tick() {
+    const wait = Math.max(0, deliveryDue - performance.now());
+    if (!wait) {
+      deliveryTimer = 0;
+      run.paperWait = 0;
+      deliverPaper(true);
+      save();
+      return;
     }
-    deliverPaper(true);
-  }, run.paperWait);
+    const seconds = Math.ceil(wait / 1000);
+    $(".paper-delivery span").textContent = "Paper · " + seconds + "s";
+    deliveryTimer = setTimeout(tick, wait - (seconds - 1) * 1000);
+  }
+  tick();
 }
 function clockText(ms) {
   const seconds = Math.ceil(ms / 1000);
@@ -453,7 +447,6 @@ function freeze() {
     run.paperWait = Math.max(0, deliveryDue - performance.now());
     clearTimeout(deliveryTimer);
     deliveryTimer = 0;
-    $(".courier-lane").replaceChildren();
     if (!run.paperWait) deliverPaper(false);
     save();
   }
@@ -470,9 +463,9 @@ function call(choice) {
   if (closeGuide) endGuide();
   if (clockId && performance.now() - anchor >= base) choice = null;
   clearFlow();
-  explorer.lock();
+  const monthBars = issue.months[current];
+  explorer.lock(monthBars.bars.slice(monthBars.cutoff + 1));
   $(".floor-tabs").inert = true;
-  $(".courier-lane").replaceChildren();
   setPhase("feedback");
   engine.setUrgency(0);
   const m = issue.months[current],
@@ -561,6 +554,8 @@ function call(choice) {
     }
     if (f < 1) animation = requestAnimationFrame(reveal);
     else {
+      run.camera = { ...explorer.closingView(), month: current + 1 };
+      save();
       banner.innerHTML = verdict;
       $(".question").textContent = finalLine;
       card.classList.add(hit ? "right-call" : "wrong-call");

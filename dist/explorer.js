@@ -51,7 +51,9 @@ export function createChart(host, known, sealed, onSkip) {
     pinch = null,
     view;
   const ranges = [...host.querySelectorAll("[data-range]")];
-  let lastRangeCount, revealStart;
+  let lastRangeCount, revealStart, heldScale;
+  let revealCount = 10;
+  for (let i = 0; i < 5; i++) revealCount = Math.round(revealCount * 1.35);
   const floor = host.closest(".trading-floor");
   let topInset = 5,
     bottomInset = 20;
@@ -106,11 +108,12 @@ export function createChart(host, known, sealed, onSkip) {
       fullMin + span / 2,
       fullMax - span / 2,
     );
-    const min = center + yShift - span / 2,
-      max = center + yShift + span / 2;
+    const min = (heldScale?.min ?? (center - span / 2)) + yShift,
+      max = (heldScale?.max ?? (center + span / 2)) + yShift;
     const x = (i) => left + (i - start + 0.5) * step,
       y = (p) => bottom - ((p - min) / (max - min)) * (bottom - top);
     view = {
+      min, max,
       start,
       step,
       left,
@@ -259,7 +262,11 @@ export function createChart(host, known, sealed, onSkip) {
             ? "Unrevealed sessions"
             : "Chart space";
   }
+  function holdScale() {
+    heldScale = { min: view.min - yShift, max: view.max - yShift };
+  }
   function latest() {
+    heldScale = null;
     yShift = 0;
     count = Math.min(63 + sealed, total);
     end = total;
@@ -291,6 +298,7 @@ export function createChart(host, known, sealed, onSkip) {
     const b = e.target.closest("button");
     if (!b) return;
     if (b.dataset.range) {
+      heldScale = null;
       yShift = 0;
       count =
         b.dataset.range === "year"
@@ -314,6 +322,7 @@ export function createChart(host, known, sealed, onSkip) {
       else marks.pop();
     }
     if (b.hasAttribute("data-fit")) {
+      heldScale = null;
       fitY = !fitY;
       yShift = 0;
       b.setAttribute("aria-pressed", String(fitY));
@@ -327,6 +336,7 @@ export function createChart(host, known, sealed, onSkip) {
     if (!interactive()) return;
     e.preventDefault();
     if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+      holdScale();
       end += (e.deltaX || e.deltaY) / view.step;
       bounds();
       draw();
@@ -341,11 +351,13 @@ export function createChart(host, known, sealed, onSkip) {
     canvas.setPointerCapture(e.pointerId);
     const p = point(e);
     pointers.set(e.pointerId, p);
+    if (tool === "pan") holdScale();
     if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
       pinch = {
         distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
         count,
+        session: view.index((a.x + b.x) / 2) + 0.5,
       };
       draft = null;
       drag = null;
@@ -365,21 +377,17 @@ export function createChart(host, known, sealed, onSkip) {
     if (pointers.has(e.pointerId)) pointers.set(e.pointerId, p);
     if (pinch && pointers.size === 2) {
       const [a, b] = [...pointers.values()];
-      count = clamp(
-        Math.round(
-          (pinch.count * pinch.distance) /
-            Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
-        ),
-        10,
-        total,
-      );
+      count = clamp(pinch.count * pinch.distance / Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), 10, total);
+      const fraction = ((a.x + b.x) / 2 - view.left) / (view.right - view.left);
+      end = pinch.session + count * (1 - fraction);
       bounds();
       hover = null;
     } else if (drag && tool === "pan") {
       end = drag.end - (p.x - drag.x) / view.step;
       yShift = drag.yShift + (p.y - drag.y) * drag.unit;
       bounds();
-      hover = coord(p);
+      drag = { ...p, end, yShift, unit: drag.unit };
+      hover = null;
     } else {
       hover = coord(p);
       if (draft?.type === "line") draft.b = hover;
@@ -396,8 +404,9 @@ export function createChart(host, known, sealed, onSkip) {
     const p = point(e);
     pointers.delete(e.pointerId);
     if (pinch) {
-      if (!pointers.size) pinch = null;
-      drag = null;
+      pinch = null;
+      const remaining = pointers.values().next().value;
+      drag = remaining && tool === "pan" ? { ...remaining, end, yShift, unit: view.price(0) - view.price(1) } : null;
       return;
     }
     if (interactive() && drag && tool !== "pan") {
@@ -435,6 +444,7 @@ export function createChart(host, known, sealed, onSkip) {
     if (!interactive()) return;
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       e.preventDefault();
+      holdScale();
       end +=
         (e.key === "ArrowLeft" ? -1 : 1) * Math.max(1, Math.round(count / 8));
       bounds();
@@ -477,31 +487,49 @@ export function createChart(host, known, sealed, onSkip) {
       replay.querySelector("b").textContent = dateLabel(known[shown - 1][0]);
       draw();
     },
-    ready() {
+    ready(camera) {
       playing = false;
       shown = known.length;
       replay.hidden = true;
-      latest();
+      const index = camera ? known.findIndex(bar => bar[0] === camera.date) : -1;
+      if (index < 0) return latest();
+      count = camera.count;
+      end = index + 0.5 + count / 2;
+      heldScale = { min: camera.min, max: camera.max };
+      bounds();
+      draw();
     },
-    lock() {
+    lock(upcoming) {
       locked = true;
       draft = null;
       drag = null;
       anchor = null;
       hover = null;
       host.querySelector(".chart-tools").inert = true;
-      revealStart = { count, center: end - count / 2, yShift };
+      const closingBars = known.slice(-Math.ceil(revealCount / 2)).concat(upcoming);
+      const low = Math.min(...closingBars.map(bar => bar[3]));
+      const high = Math.max(...closingBars.map(bar => bar[2]));
+      const pad = (high - low || 1) * 0.025;
+      revealStart = { count, center: end - count / 2, min: view.min, max: view.max,
+        targetMin: low - pad, targetMax: high + pad };
+      yShift = 0;
     },
     reveal(extra, approach, progress) {
       const ease = 1 - (1 - approach) ** 3;
-      const focusedCount = Math.max(8, revealStart.count * 0.78);
+      const focusedCount = Math.min(total, revealCount);
       count = revealStart.count + (focusedCount - revealStart.count) * ease;
       const center = cut + 0.5 + sealed * progress;
       end = revealStart.center + (center - revealStart.center) * ease + count / 2;
-      yShift = revealStart.yShift * (1 - ease);
+      heldScale = {
+        min: revealStart.min + (revealStart.targetMin - revealStart.min) * ease,
+        max: revealStart.max + (revealStart.targetMax - revealStart.max) * ease,
+      };
       bars = known.concat(extra);
       shown = bars.length;
       draw();
+    },
+    closingView() {
+      return { date: bars.at(-1)[0], count, min: view.min, max: view.max };
     },
     destroy() {
       resize.disconnect();

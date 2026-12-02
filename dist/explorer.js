@@ -9,11 +9,11 @@ const dateLabel = (d) =>
     timeZone: "UTC",
   });
 function toolIcon(name) {
-  return `<img class="tool-icon" alt="" src="assets/dividend/${name}.png">`;
+  return `<img class="tool-icon" alt="" src="assets/dividend/tool-${name}.png">`;
 }
 export const chartMarkup = `<section class="chart-lab">
   <div class="chart-tools" role="toolbar" aria-label="Chart controls">
-    <div class="ranges"><button data-range="21">1M</button><button data-range="63">3M</button><button data-range="year">1Y</button></div>
+    <div class="ranges"><button data-range="year">1Y</button><button data-range="63">3M</button><button data-range="21">1M</button></div>
     <div class="instruments">
       <button data-tool="pan" aria-label="Pan" aria-pressed="true" title="Drag to pan">${toolIcon("pan")}</button>
       <button data-tool="line" aria-label="Trend line" aria-pressed="false" title="Trend line: connect two points">${toolIcon("line")}</button>
@@ -50,6 +50,8 @@ export function createChart(host, known, sealed, onSkip) {
     drag = null,
     pinch = null,
     view;
+  const ranges = [...host.querySelectorAll("[data-range]")];
+  let lastRangeCount;
   const floor = host.closest(".trading-floor");
   let topInset = 5,
     bottomInset = 20;
@@ -60,6 +62,16 @@ export function createChart(host, known, sealed, onSkip) {
     end = clamp(end, count, cut + 0.5 + count / 2);
   }
   function draw() {
+    if (lastRangeCount !== count) {
+      lastRangeCount = count;
+      for (const button of ranges) {
+        const sessions =
+          button.dataset.range === "year"
+            ? total
+            : Math.min(total, Number(button.dataset.range) + sealed);
+        button.setAttribute("aria-pressed", String(count === sessions));
+      }
+    }
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (w < 10 || h < 10) return;

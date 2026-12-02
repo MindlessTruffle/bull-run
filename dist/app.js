@@ -1,4 +1,7 @@
-let practicing = false;
+let practicing = false,
+  guidePending = false,
+  replayJanuary = false,
+  closeGuide;
 import { createDescentEngine } from "./vendor/descent.js";
 import { newsTile, tutorial } from "./desk.js";
 import { chartMarkup, createChart } from "./explorer.js";
@@ -87,6 +90,7 @@ const write = (k, v) => {
 };
 const key = (m, d = today()) => (m === "daily" ? "daily." + d : "endless");
 function save() {
+  if (replayJanuary) return;
   if (deliveryTimer && run)
     run.paperWait = Math.max(0, deliveryDue - performance.now());
   if (run) write(key(mode, run.date), run);
@@ -175,6 +179,11 @@ function wallStreetSeason(month) {
   ];
 }
 function home() {
+  closeGuide?.();
+  closeGuide = undefined;
+  replayJanuary = false;
+  guidePending = false;
+  practicing = false;
   root.dataset.season = wallStreetSeason(new Date().getUTCMonth());
   run = null;
   delete root.dataset.quarter;
@@ -208,7 +217,15 @@ function streak() {
 function start(m, more = false) {
   mode = m;
   const prior = read(key(m));
-  run = (!more && prior) || fresh(m, prior);
+  run = replayJanuary
+    ? {
+        ...prior,
+        results: [],
+        remaining: MOVE_MS,
+        paperWait: DELIVERY_MS,
+        openingSeen: true,
+      }
+    : (!more && prior) || fresh(m, prior);
   if (run.moveDuration !== MOVE_MS) {
     const elapsed = Math.max(0, (run.moveDuration ?? 8000) - run.remaining);
     run.remaining = Math.max(0, MOVE_MS - elapsed);
@@ -311,6 +328,23 @@ function round() {
     document
       .querySelectorAll(".call-controls button")
       .forEach((b) => (b.disabled = false));
+    if (guidePending && current === 0) {
+      guidePending = false;
+      practicing = true;
+      closeGuide = tutorial(
+        root,
+        () => {
+          practicing = false;
+          clock();
+        },
+        () => {
+          endGuide();
+          if (replayJanuary) home();
+          else clock();
+        },
+      );
+      return;
+    }
     if (document.hidden && !panel.open) menu();
     else clock();
   }
@@ -432,7 +466,8 @@ function freeze() {
   }
 }
 function call(choice) {
-  if (phase !== "answering" || panel.open) return;
+  if (phase !== "answering" || panel.open || practicing) return;
+  if (closeGuide) endGuide();
   if (clockId && performance.now() - anchor >= base) choice = null;
   clearFlow();
   explorer.lock();
@@ -531,6 +566,7 @@ function call(choice) {
   animation = requestAnimationFrame(reveal);
   hold = setTimeout(() => {
     if (phase !== "feedback") return;
+    if (replayJanuary) return;
     const leaf = document.createElement("div");
     leaf.className = "calendar-turn";
     leaf.setAttribute("aria-hidden", "true");
@@ -564,6 +600,10 @@ function next() {
   if (phase !== "feedback") return;
   if (practicing || panel.open || document.hidden) {
     advance = setTimeout(next, 200);
+    return;
+  }
+  if (replayJanuary) {
+    home();
     return;
   }
   run.results.length === 12 ? finish() : round();
@@ -724,22 +764,18 @@ document.addEventListener("keydown", (e) => {
     call(dir);
   }
 });
-function practice(daily = false) {
-  if (practicing) return;
-  practicing = true;
-  freeze();
-  if (panel.open) panel.close();
-  tutorial(
-    root,
-    () => {
-      practicing = false;
-      if (daily) {
-        write("firstDailyTutorial", true);
-        start("daily");
-      } else clock();
-    },
-    daily,
-  );
+function endGuide() {
+  closeGuide?.();
+  closeGuide = undefined;
+  practicing = false;
+  write("firstDailyTutorial", true);
+}
+function guidedDaily(manual) {
+  const prior = read(key("daily"));
+  replayJanuary = manual && !!prior?.results?.length;
+  guidePending =
+    manual || (!read("firstDailyTutorial") && !prior?.results?.length);
+  start("daily");
 }
 document.addEventListener("click", async (e) => {
   const tab = e.target.closest("[data-view]");
@@ -765,17 +801,10 @@ document.addEventListener("click", async (e) => {
     if (panel.open) panel.close();
     home();
   }
-  if (a === "learn") practice();
+  if (a === "learn") guidedDaily(true);
   if (a === "menu") menu();
   if (a === "close") panel.close();
-  if (a === "daily") {
-    if (!read("firstDailyTutorial") && !read(key("daily"))) {
-      practice(true);
-    } else {
-      write("firstDailyTutorial", true);
-      start("daily");
-    }
-  }
+  if (a === "daily") guidedDaily(false);
   if (a === "endless") start("endless");
   if (a === "more") {
     const prev = read(key("endless"));

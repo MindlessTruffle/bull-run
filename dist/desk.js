@@ -1,4 +1,3 @@
-import { chartMarkup, createChart } from "./explorer.js";
 const art = "assets/dividend/";
 const important =
   /\b(?:S&P 500|Kindle(?: Fire HD| DX)?|iPhone(?: [\dA-Z]+)?|iPad(?: Air| Pro)?|App Store|AWS|AmazonWireless|Roku|Microsoft|Windows|Apple Watch|MacBook Pro|Apple Pay|Android|sales|preorders|earnings|revenue|profit|dividend|on-demand|demand|guidance|stock|launch(?:es)?|quarterly|records?|gains?|loses?|falls?|climbs?|cloud|acqui\w+|\d+(?:[.,]\d+)*(?:%| billion| million)?)/gi;
@@ -46,76 +45,105 @@ export function newsTile(n, date, esc) {
     "</p></div></article>"
   );
 }
-export function tutorial(root, onExit, daily) {
-  const focus = document.activeElement;
-  const scene = document.createElement("section");
-  scene.className = "floor-practice";
-  scene.setAttribute("aria-label", "Practice on the trading floor");
-  scene.innerHTML = `<header><div><small>OPENING BELL · PRACTICE</small><h1>Read the tape</h1></div><button class="skip-tutorial">Skip tutorial</button></header>
-  <div class="candle-key"><i></i><span><b>Body</b> Open to close<br><b>Wick</b> High to low</span><span class="color-key">Green rises<br><em>Red falls</em></span></div>
-  ${chartMarkup}
-  <footer><h2 aria-live="polite">Will it close above $10?</h2><div><button data-demo="down"><img class="action-sprite point-down" src="assets/dividend/play.png" alt=""> Down</button><button data-demo="up"><img class="action-sprite point-up" src="assets/dividend/play.png" alt=""> Up</button></div></footer>`;
-  const siblings = [...root.children].filter((el) => !el.inert);
-  siblings.forEach((el) => (el.inert = true));
-  root.append(scene);
-  const closes = [
-    8.2, 8.6, 8.4, 8.9, 9.2, 9, 9.5, 9.7, 9.4, 10, 10.3, 10.1, 10.6,
+// Keep the real controls in place. The transparent center is the active target.
+export function tutorial(root, onDecision, onSkip) {
+  const steps = [
+    ["[data-range=year]", "Tap 1Y", "See the year leading into January."],
+    ['[data-range="63"]', "Tap 3M", "Look at the last three months."],
+    [
+      '[data-range="21"]',
+      "Tap 1M",
+      "One candle is one trading day. Green rose, red fell.",
+    ],
+    [
+      ".call-controls",
+      "Make your January call",
+      "Will the month close above or below the marked price?",
+    ],
   ];
-  const bars = closes.map((close, i) => {
-    const open = closes[i - 1] ?? 8;
-    return [
-      "2000-01-" + String(i + 1).padStart(2, "0"),
-      open,
-      Math.max(open, close) + 0.18,
-      Math.min(open, close) - 0.16,
-      close,
-    ];
-  });
-  const chart = createChart(
-    scene.querySelector(".chart-lab"),
-    bars.slice(0, 10),
-    3,
-    () => {},
+  const overlay = document.createElement("div");
+  overlay.className = "chart-guide";
+  overlay.innerHTML =
+    '<div class="guide-frame"></div><div class="guide-note"><div aria-live="polite"><small></small><h2></h2><p></p></div><button type="button">Skip tutorial</button></div>';
+  root.append(overlay);
+  const frame = overlay.firstElementChild,
+    note = overlay.lastElementChild;
+  const controller = new AbortController(),
+    options = { signal: controller.signal };
+  let step = 0,
+    target;
+  const buttons = [...root.querySelectorAll("button, canvas[tabindex]")].filter(
+    (el) => !overlay.contains(el) && !el.inert,
   );
-  chart.ready();
-  const skip = scene.querySelector(".skip-tutorial");
-  let timers = [];
-  function leave() {
-    timers.forEach(clearTimeout);
-    document.removeEventListener("keydown", key);
-    chart.destroy();
-    scene.remove();
-    siblings.forEach((el) => (el.inert = false));
-    focus?.focus();
-    onExit();
+  function position() {
+    const r = target.getBoundingClientRect(),
+      bounds = root.getBoundingClientRect();
+    const x = r.left - bounds.left,
+      y = r.top - bounds.top;
+    Object.assign(frame.style, {
+      left: x - 3 + "px",
+      top: y - 3 + "px",
+      width: r.width + 6 + "px",
+      height: r.height + 6 + "px",
+    });
+    const left = Math.max(
+      8,
+      Math.min(
+        x + r.width / 2 - note.offsetWidth / 2,
+        bounds.width - note.offsetWidth - 8,
+      ),
+    );
+    note.style.left = left + "px";
+    note.style.top = Math.max(5, y - note.offsetHeight - 14) + "px";
   }
-  function key(e) {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      leave();
-    }
+  function show() {
+    const [selector, title, copy] = steps[step];
+    target = root.querySelector(selector);
+    note.querySelector("small").textContent =
+      "JANUARY · " + (step + 1) + " / 4";
+    note.querySelector("h2").textContent = title;
+    note.querySelector("p").textContent = copy;
+    buttons.forEach(
+      (el) => (el.inert = !(target === el || target.contains(el))),
+    );
+    (target.matches("button") ? target : target.querySelector("button")).focus({
+      preventScroll: true,
+    });
+    position();
   }
-  document.addEventListener("keydown", key);
-  skip.onclick = leave;
-  skip.focus();
-  scene.querySelector("footer").onclick = (e) => {
-    if (e.target.closest("[data-start]")) {
-      leave();
-      return;
-    }
-    const btn = e.target.closest("[data-demo]");
-    if (!btn) return;
-    chart.lock();
-    for (let i = 1; i <= 3; i++)
-      timers.push(
-        setTimeout(() => chart.reveal(bars.slice(10, 10 + i)), i * 110),
-      );
-    scene.querySelector("footer h2").textContent =
-      (btn.dataset.demo === "up" ? "Bullseye! " : "It rose. ") + "$10 → $10.60";
-    const action = document.createElement("button");
-    action.dataset.start = "";
-    action.textContent = daily ? "Start daily" : "Back to game";
-    btn.parentElement.replaceChildren(action);
-    action.focus();
-  };
+  function destroy() {
+    controller.abort();
+    observer.disconnect();
+    overlay.remove();
+    buttons.forEach((el) => (el.inert = false));
+  }
+  const observer = new ResizeObserver(position);
+  show();
+  observer.observe(root);
+  observer.observe(note);
+  observer.observe(root.querySelector(".chart-tools"));
+  window.addEventListener("resize", position, options);
+  root.addEventListener(
+    "click",
+    (e) => {
+      if (step === 3 || !target.contains(e.target)) return;
+      step++;
+      show();
+      if (step === 3) onDecision();
+    },
+    options,
+  );
+  overlay.querySelector("button").onclick = onSkip;
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key === "Escape" && !document.querySelector("dialog[open]")) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        onSkip();
+      }
+    },
+    { capture: true, signal: controller.signal },
+  );
+  return destroy;
 }

@@ -3009,3 +3009,10 @@ body,
   .trading-floor .chart-tools button {min-width:46px;min-height:48px;padding:5px 7px;font-size:20px}
   .trading-floor .chart-tools .tool-icon {width:32px;height:32px}
 }
+.chart-guide {position:absolute;inset:0;z-index:18;pointer-events:none;overflow:hidden}
+.guide-frame {position:absolute;box-sizing:border-box;border:2px solid #ffe49c;border-radius:5px;box-shadow:0 0 0 150vmax rgb(9 15 24 / 61%);pointer-events:none}
+.guide-note {position:absolute;box-sizing:border-box;width:max-content;max-width:min(320px,calc(100% - 16px));background:#243039;color:#fff5dc;border:1px solid #c5aa73;border-radius:5px;padding:10px 13px;font:20px/1.05 VT323,monospace;pointer-events:auto}
+.guide-note small {font-size:16px;letter-spacing:.06em;color:#d6c59f}
+.guide-note h2 {font:28px/1 VT323,monospace;margin:4px 0}
+.guide-note p {margin:4px 0}
+.guide-note button {background:transparent;border:0;color:#c9d5cf;text-decoration:underline;font:18px VT323;min-height:28px;padding:2px 0}

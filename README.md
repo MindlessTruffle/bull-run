@@ -3,7 +3,7 @@ One historical company, one year, twelve calls. Read the dated market wire and v
 
 Krillion Studio supplies the fullscreen stage, pixel character, sonar, score pods, camera, effects and receipt layout. This edition adds a red/green chart world, a real OHLC chart and animated month-end reveals.
 
-The first daily in each browser offers a skippable candle lesson and practice call. The closing report shows all twelve outcomes, total points and best streak on one screen. Select any month for the detailed price and news review.
+The first daily guides the player through 1Y, 3M and 1M on the actual January chart. The one-minute clock starts at the prediction step; the call counts toward the daily. How to play can revisit January without changing an existing score. The closing report shows all twelve outcomes, total points and best streak on one screen. Select any month for the detailed price and news review.
 
 ## Historical archive
 Eight stock-years (Amazon and Apple), 96 months. Daily rotation uses UTC, anchored on Amazon 2009 on December 1, 2026. Endless shuffles the archive and carries correct calls across years. Progress saves in this browser. Share squares report correctness without revealing directions.

@@ -9,7 +9,7 @@ export function payoutBeats(streak) {
   return notes.map((semi, i) => ({ semi, at: 0.048 + i * 0.061 }));
 }
 
-export function playMarketCue(mix, { name, direction, season, progress = 0, streak = 0 }) {
+export function playMarketCue(mix, { name, direction, season, beat = 0, progress = 0, streak = 0 }) {
   const tone = (type, f0, f1, dur, peak, delay = 0, lp = 4400) =>
     mix.tone({ type, f0, f1, dur, peak, delay, lp, a: 0.003 });
   const noise = (dur, lp, sweepTo, peak, delay = 0, hp = 140) =>
@@ -70,6 +70,17 @@ export function playMarketCue(mix, { name, direction, season, progress = 0, stre
       tone("triangle", 640, 390, 0.048, 0.16);
       noise(0.015, 2700, 750, 0.085);
       break;
+    case "reel-start":
+      impact(73, 0.22);
+      tone("triangle", 110, 220, 0.14, 0.12, 0.014);
+      break;
+    case "reel-tick": {
+      const pitch = transpose(220, [0, 3, 7, 10][beat % 4] + 5 * Math.floor(beat / 4));
+      noise(0.021, 2900, 850, 0.11);
+      tone("triangle", pitch, pitch, 0.085, 0.13);
+      if (beat % 4 === 0) tone("sine", pitch / 2, pitch / 2, 0.11, 0.10);
+      break;
+    }
     case "bell":
       strike(587.33, 0, 0.21);
       strike(880, 0.14, 0.13);

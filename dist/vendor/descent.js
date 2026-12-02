@@ -2013,6 +2013,7 @@ export function createDescentEngine(e, n = {}) {
           })(e, r));
       },
       marketCue(name, season) { ea.event({ name, season }); },
+      replayBeat(beat) { ea.event({ name: "reel-tick", beat }); },
       printTick(progress) { ea.event({ name: "print", progress }); },
       ringClose(hit, streak) {
         ea.event({ name: hit ? "win" : "miss", streak });

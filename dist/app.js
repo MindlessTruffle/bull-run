@@ -387,10 +387,17 @@ function round(animateOpening = false) {
       ? 300
       : 2400,
     entered = performance.now();
+  let lastReplayBeat = 0;
+  engine.marketCue("reel-start");
   function playback(t) {
     if (phase !== "preview") return;
     const f = Math.min(1, (t - entered) / duration);
     explorer.replay(duration === 300 ? 1 : f);
+    const beat = Math.min(11, Math.floor(f * 12));
+    if (duration > 300 && beat > lastReplayBeat) {
+      engine.replayBeat(beat);
+      lastReplayBeat = beat;
+    }
     if (f < 1) animation = requestAnimationFrame(playback);
   }
   explorer.replay(duration === 300 ? 1 : 0);

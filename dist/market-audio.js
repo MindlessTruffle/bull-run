@@ -1,3 +1,4 @@
+import { soundExchange } from "./exchange-sound.js";
 // Short, dry transients keep the tape legible; longer pitched tails belong to payoffs.
 const ladder = [0, 3, 5, 7, 10, 12, 15, 17];
 const transpose = (root, semitones) => root * 2 ** (semitones / 12);
@@ -92,31 +93,8 @@ export function playMarketCue(mix, { name, direction, season, beat = 0, progress
       break;
     }
     case "bell":
-      strike(587.33, 0, 0.21);
-      strike(880, 0.14, 0.13);
-      break;
     case "turn":
-      // The exchange bell lands with the title. Seasonal sounds answer its tail.
-      strike(440, 0, 0.24);
-      tone("sine", 440, 438, 0.74, 0.12);
-      strike(440, 0.19, 0.16);
-      if (season === "winter") {
-        [1568, 2093, 1760].forEach((hz, i) => strike(hz, 0.36 + i * 0.15, 0.085));
-      } else if (season === "spring") {
-        for (const at of [0.37, 0.69]) {
-          tone("sine", 1550, 2560, 0.085, 0.11, at);
-          tone("sine", 2470, 1780, 0.09, 0.075, at + 0.08);
-        }
-      } else if (season === "summer") {
-        for (const at of [0.36, 0.70]) {
-          for (let i = 0; i < 4; i++)
-            tone("triangle", 2940, 2660, 0.029, 0.085, at + i * 0.041);
-        }
-      } else if (season === "autumn") {
-        noise(0.32, 1200, 4100, 0.17, 0.30, 700);
-        noise(0.34, 3900, 1000, 0.15, 0.55, 640);
-        noise(0.045, 2900, 850, 0.12, 0.76, 520);
-      }
+      soundExchange(mix, name === "turn" ? season : undefined);
       break;
     case "guide":
       strike(659.25, 0, 0.10);

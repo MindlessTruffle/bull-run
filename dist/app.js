@@ -604,6 +604,7 @@ function call(choice) {
     leaf.className = "calendar-turn";
     leaf.setAttribute("aria-hidden", "true");
     const nextLabel = current === 11 ? "Year closed" : monthName(current + 1);
+    if (current < 11) leaf.classList.add("next-month");
     leaf.dataset.season = wallStreetSeason(Math.min(current + 1, 11));
     const letters = Array.from(
       nextLabel,
@@ -628,7 +629,7 @@ function call(choice) {
     engine.marketCue("turn", leaf.dataset.season);
     card.append(leaf);
   }, Math.max(1550, duration + 600));
-  advance = setTimeout(next, Math.max(4000, duration + 3050));
+  advance = setTimeout(next, Math.max(4000, duration + 3050) + (current < 11 && !replayJanuary ? 1000 : 0));
 }
 function showPayout(banner, result, chain) {
   const beats = payoutBeats(chain);

@@ -313,6 +313,7 @@ function round(animateOpening = false) {
     if (phase !== "preview") return;
 
     $(".trading-floor").hidden = false;
+    const openingBell = current === 0 && !run.openingSeen;
     run.openingSeen = true;
     save();
     cancelAnimationFrame(animation);
@@ -327,7 +328,7 @@ function round(animateOpening = false) {
     if (!run.paperWait) deliverPaper(false);
     else schedulePaper();
     setPhase("answering");
-    engine.marketCue("bell");
+    if (openingBell) engine.marketCue("bell");
     document
       .querySelectorAll(".call-controls button")
       .forEach((b) => (b.disabled = false));

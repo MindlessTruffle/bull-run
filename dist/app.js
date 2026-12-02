@@ -590,6 +590,7 @@ function call(choice) {
     }
   }
   animation = requestAnimationFrame(reveal);
+  const titleDelay = Math.max(1550, duration + 600);
   hold = setTimeout(() => {
     if (phase !== "feedback") return;
     if (replayJanuary) return;
@@ -621,8 +622,8 @@ function call(choice) {
       "</div>";
     engine.marketCue("turn", leaf.dataset.season);
     card.append(leaf);
-  }, Math.max(1550, duration + 600));
-  advance = setTimeout(next, Math.max(4000, duration + 3050) + (current < 11 && !replayJanuary ? 500 : 0));
+  }, titleDelay);
+  advance = setTimeout(next, titleDelay + (current < 11 && !replayJanuary ? 2000 : 2450));
 }
 function showPayout(banner, result, chain) {
   const beats = payoutBeats(chain);

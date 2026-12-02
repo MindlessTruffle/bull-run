@@ -3010,3 +3010,11 @@ body,
 .guide-choices button {flex:1;border-radius:3px;color:#162128;text-decoration:none;font-size:28px}
 .guide-choices .guide-down {background:#f49890}
 .guide-choices .guide-up {background:#bdf5cd}
+
+.point-payout {position:relative;isolation:isolate;display:flex;justify-content:center;align-items:baseline;gap:8px;color:#c1ffcf;font:22px/1 VT323,monospace}
+.payout-total {display:inline-block;font:clamp(32px,calc(36px + var(--power) * 2px),60px)/.95 VT323,monospace;color:#fff4ad;font-variant-numeric:tabular-nums;text-shadow:0 2px #604922,0 0 12px #e3b34a70}
+.point-payout i {position:absolute;left:50%;top:30%;z-index:-1;width:4px;height:5px;background:#fff1a2;pointer-events:none;animation:payout-spark .56s ease-out both}
+.point-payout i:nth-child(odd) {background:#8fffc3;width:3px}
+@keyframes payout-spark {0%{opacity:0;transform:translate(0,0)}10%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
+.trading-floor .reveal-dock:has(.point-payout) {grid-column:1/-1;background:linear-gradient(90deg,transparent,#152e27 23%,#152e27 77%,transparent)}
+.untimed-lock {color:#c1c5bb}

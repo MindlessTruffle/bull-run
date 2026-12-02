@@ -46,7 +46,7 @@ export function newsTile(n, date, esc) {
   );
 }
 // Keep the real controls in place. The transparent center is the active target.
-export function tutorial(root, onDecision, onSkip) {
+export function tutorial(root, onDecision, onSkip, sound) {
   const steps = [
     ["[data-range=year]", "Tap 1Y"],
     ['[data-range="63"]', "Tap 3M"],
@@ -103,6 +103,7 @@ export function tutorial(root, onDecision, onSkip) {
     note.style.top = (decision ? 6 : Math.max(5, y - note.offsetHeight - 14)) + "px";
   }
   function show() {
+    sound("guide");
     const [selector, title] = steps[step];
     target = root.querySelector(selector);
     note.querySelector("h2").textContent = title;
@@ -136,6 +137,7 @@ export function tutorial(root, onDecision, onSkip) {
       if (step === 3) {
         onDecision();
         reminder = setTimeout(() => {
+          sound("guide");
           const choices = document.createElement("div");
           choices.className = "guide-choices";
           choices.setAttribute("role", "group");
@@ -163,6 +165,7 @@ export function tutorial(root, onDecision, onSkip) {
       if (e.key === "Escape" && !document.querySelector("dialog[open]")) {
         e.preventDefault();
         e.stopImmediatePropagation();
+        sound("switch");
         onSkip();
       }
     },

@@ -902,7 +902,7 @@ export function createDescentEngine(e, n = {}) {
     };
   ec();
   let eu = ea.subscribeMute(ec),
-    eh = () => ea.toggleMuted();
+    eh = () => { ea.toggleMuted(); if (!ea.isMuted()) ea.eventFromGesture({ name: "switch" }); };
   en.addEventListener("click", eh);
   let ef = -1,
     ep = -45,

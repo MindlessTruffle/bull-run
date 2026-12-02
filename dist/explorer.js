@@ -28,7 +28,7 @@ export const chartMarkup = `<section class="chart-lab">
       <button data-reset aria-label="Latest candle" title="Return to latest candle">${toolIcon("latest")}</button>
     </div>
   </div><div class="chart-plot"><canvas class="tape" tabindex="0" role="img" aria-label="Historical candlestick chart. Drag to pan, scroll to zoom, or use left and right arrow keys."></canvas><div class="chart-replay"><span>YEAR IN REVIEW</span><b></b><button type="button">Skip <img class="action-sprite" src="assets/dividend/play.png" alt=""></button></div></div><output class="chart-readout"></output></section>`;
-export function createChart(host, known, sealed, onSkip) {
+export function createChart(host, known, sealed, onSkip, sound) {
   const canvas = host.querySelector("canvas"),
     g = canvas.getContext("2d"),
     label = host.querySelector("output"),
@@ -289,6 +289,14 @@ export function createChart(host, known, sealed, onSkip) {
   function coord(p) {
     return { i: Math.max(0, view.index(p.x)), p: view.price(p.y) };
   }
+  let lastGestureSound = -Infinity;
+  function gestureSound(name, interval = 95) {
+    const now = performance.now();
+    if (now - lastGestureSound >= interval) {
+      lastGestureSound = now;
+      sound(name);
+    }
+  }
   function interactive() {
     return !playing && !locked && !!view;
   }
@@ -335,6 +343,7 @@ export function createChart(host, known, sealed, onSkip) {
   canvas.onwheel = (e) => {
     if (!interactive()) return;
     e.preventDefault();
+    gestureSound("switch", 180);
     if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
       holdScale();
       end += (e.deltaX || e.deltaY) / view.step;
@@ -348,6 +357,7 @@ export function createChart(host, known, sealed, onSkip) {
   };
   canvas.onpointerdown = (e) => {
     if (!interactive()) return;
+    sound(tool === "pan" ? "switch" : "mark");
     canvas.setPointerCapture(e.pointerId);
     const p = point(e);
     pointers.set(e.pointerId, p);
@@ -375,7 +385,9 @@ export function createChart(host, known, sealed, onSkip) {
     if (!interactive()) return;
     const p = point(e);
     if (pointers.has(e.pointerId)) pointers.set(e.pointerId, p);
+    if (draft && drag) gestureSound("draw");
     if (pinch && pointers.size === 2) {
+      gestureSound("switch", 180);
       const [a, b] = [...pointers.values()];
       count = clamp(pinch.count * pinch.distance / Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), 10, total);
       const fraction = ((a.x + b.x) / 2 - view.left) / (view.right - view.left);
@@ -410,6 +422,7 @@ export function createChart(host, known, sealed, onSkip) {
       return;
     }
     if (interactive() && drag && tool !== "pan") {
+      sound("mark");
       const here = coord(p);
       if (tool === "pen" && draft) {
         draft.path.push(here);
@@ -444,6 +457,7 @@ export function createChart(host, known, sealed, onSkip) {
     if (!interactive()) return;
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       e.preventDefault();
+      gestureSound("switch", 180);
       holdScale();
       end +=
         (e.key === "ArrowLeft" ? -1 : 1) * Math.max(1, Math.round(count / 8));

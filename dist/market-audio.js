@@ -2,6 +2,13 @@
 const ladder = [0, 3, 5, 7, 10, 12, 15, 17];
 const transpose = (root, semitones) => root * 2 ** (semitones / 12);
 
+export function payoutBeats(streak) {
+  const notes = [0, 4, 7, 12];
+  if (streak >= 3) notes.push(16, 19);
+  if (streak >= 6) notes.push(24);
+  return notes.map((semi, i) => ({ semi, at: 0.048 + i * 0.061 }));
+}
+
 export function playMarketCue(mix, { name, direction, progress = 0, streak = 0 }) {
   const tone = (type, f0, f1, dur, peak, delay = 0, lp = 4400) =>
     mix.tone({ type, f0, f1, dur, peak, delay, lp, a: 0.003 });
@@ -33,11 +40,8 @@ export function playMarketCue(mix, { name, direction, progress = 0, streak = 0 }
     }
     case "win": {
       impact(82, 0.38);
-      const notes = [0, 4, 7, 12];
-      if (streak >= 3) notes.push(16, 19);
-      if (streak >= 6) notes.push(24);
-      notes.forEach((semi, i) => {
-        const at = 0.048 + i * 0.061;
+      const notes = payoutBeats(streak);
+      notes.forEach(({semi, at}, i) => {
         const pitch = transpose(392, semi);
         strike(pitch, at, 0.18);
         if (i === notes.length - 1) {
@@ -65,6 +69,32 @@ export function playMarketCue(mix, { name, direction, progress = 0, streak = 0 }
     case "switch":
       tone("triangle", 640, 390, 0.048, 0.16);
       noise(0.015, 2700, 750, 0.085);
+      break;
+    case "bell":
+      strike(587.33, 0, 0.21);
+      strike(880, 0.14, 0.13);
+      break;
+    case "turn":
+      noise(0.12, 600, 2800, 0.15);
+      tone("triangle", 220, 440, 0.14, 0.12, 0.035);
+      break;
+    case "guide":
+      strike(659.25, 0, 0.10);
+      strike(880, 0.065, 0.085);
+      break;
+    case "draw":
+      noise(0.036, 2500, 1100, 0.115, 0, 720);
+      break;
+    case "mark":
+      tone("triangle", 720, 540, 0.045, 0.12);
+      noise(0.022, 2000, 850, 0.11);
+      break;
+    case "menu":
+      tone("triangle", 330, 495, 0.075, 0.14);
+      break;
+    case "locked":
+      tone("triangle", 240, 185, 0.09, 0.16);
+      tone("triangle", 185, 160, 0.09, 0.10, 0.09);
       break;
     case "report":
       impact(73.4, 0.38);

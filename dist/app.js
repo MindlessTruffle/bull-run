@@ -1,3 +1,4 @@
+import { payoutBeats } from "./market-audio.js";
 let practicing = false,
   guidePending = false,
   replayJanuary = false,
@@ -326,6 +327,7 @@ function round(animateOpening = false) {
     if (!run.paperWait) deliverPaper(false);
     else schedulePaper();
     setPhase("answering");
+    engine.marketCue("bell");
     document
       .querySelectorAll(".call-controls button")
       .forEach((b) => (b.disabled = false));
@@ -343,6 +345,7 @@ function round(animateOpening = false) {
           if (replayJanuary) home();
           else clock();
         },
+        name => engine.marketCue(name),
       );
       return;
     }
@@ -355,13 +358,20 @@ function round(animateOpening = false) {
     known,
     m.bars.length - m.cutoff - 1,
     ready,
+    name => engine.marketCue(name),
   );
   if (animateOpening && camera) {
     const sessions = m.cutoff + 1;
     const started = performance.now();
+    let lastOpeningSession = 0;
     function opening(t) {
       if (phase !== "preview") return;
       const progress = Math.min(1, Math.max(0, t - started) / (sessions * 85));
+      const session = Math.floor(progress * sessions);
+      if (session > lastOpeningSession) {
+        engine.printTick(progress);
+        lastOpeningSession = session;
+      }
       if (progress === 1) return ready();
       explorer.ready(camera, sessions, progress);
       animation = requestAnimationFrame(opening);
@@ -574,7 +584,9 @@ function call(choice) {
       banner.innerHTML = verdict;
       $(".question").textContent = finalLine;
       card.classList.add(hit ? "right-call" : "wrong-call");
-      engine.ringClose(hit, streak());
+      const chain = streak();
+      engine.ringClose(hit, chain);
+      if (hit) showPayout(banner, result, chain);
     }
   }
   animation = requestAnimationFrame(reveal);
@@ -606,9 +618,51 @@ function call(choice) {
         (_, i) => '<b style="--n:' + i + ";left:" + (8 + i * 10) + '%"></b>',
       ).join("") +
       "</div>";
+    engine.marketCue("turn");
     card.append(leaf);
   }, Math.max(1550, duration + 600));
   advance = setTimeout(next, Math.max(4000, duration + 3050));
+}
+function showPayout(banner, result, chain) {
+  const beats = payoutBeats(chain);
+  const start = performance.now();
+  const before = result.newScore - result.points;
+  const payout = document.createElement("div");
+  payout.className = "point-payout";
+  payout.style.setProperty("--power", Math.min(chain, 12));
+  payout.innerHTML = '<span class="payout-total" aria-hidden="true"></span><span>' +
+    (chain > 1 ? chain + ' IN A ROW' : 'POINTS') + '</span>';
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reducedMotion) {
+    const sparks = 6 + chain * 2;
+    for (let i = 0; i < sparks; i++) {
+      const spark = document.createElement("i");
+      const angle = Math.PI * (0.04 + 0.92 * i / (sparks - 1));
+      const distance = (42 + chain * 3) * (i % 2 ? 1.35 : 1);
+      spark.setAttribute("aria-hidden", "true");
+      spark.style.setProperty("--dx", Math.cos(angle) * distance + "px");
+      spark.style.setProperty("--dy", -Math.sin(angle) * distance + "px");
+      payout.append(spark);
+    }
+  }
+  banner.prepend(payout);
+  const counter = payout.firstElementChild;
+  const score = document.querySelector(".ds-score-num");
+  payout.setAttribute("aria-label", result.points + " points, " + result.newScore + " total");
+  let last = -1;
+  function tick(now) {
+    const beat = beats.filter(note => note.at * 1000 <= now - start).length;
+    if (beat !== last) {
+      last = beat;
+      const earned = Math.round(result.points * beat / beats.length);
+      counter.textContent = "+" + earned;
+      if (score) score.textContent = before + earned;
+      if (beat && !reducedMotion)
+        counter.animate([{transform:"scale(1.15)"},{transform:"scale(1)"}], {duration:95});
+    }
+    if (beat < beats.length) animation = requestAnimationFrame(tick);
+  }
+  tick(start);
 }
 function next() {
   if (phase !== "feedback") return;
@@ -731,17 +785,20 @@ function finish() {
 }
 function menu() {
   freeze();
+  engine.marketCue("menu");
   const homeScreen = phase === "intro";
   panel.innerHTML = `<section class="pause-sheet"><h2 id="panel-title">${homeScreen ? "Settings" : "Paused"}</h2>
     <button class="primary" data-act="close" autofocus>${homeScreen ? "Done" : "Resume"}</button>
-    ${homeScreen || mode === "endless" ? `<label><input type="checkbox" id="relaxed" ${read("relaxed") ? "checked" : ""}> Untimed Endless</label>` : ""}
+    ${!homeScreen && mode === "endless" ? `<label><input type="checkbox" id="relaxed" ${read("relaxed") ? "checked" : ""}> Untimed Endless</label>` : '<button class="quiet untimed-lock" data-act="locked-time">Untimed · Locked</button>'}
     ${homeScreen ? "" : '<button class="quiet" data-act="home">Back to home</button>'}</section>`;
   if (!panel.open) panel.showModal();
-  $("#relaxed")?.addEventListener("change", (e) =>
-    write("relaxed", e.target.checked),
-  );
+  $("#relaxed")?.addEventListener("change", (e) => {
+    engine.marketCue("switch");
+    write("relaxed", e.target.checked);
+  });
 }
 panel.onclose = () => {
+  engine.marketCue("switch");
   clock();
 };
 $("#menu").onclick = menu;
@@ -791,6 +848,9 @@ function guidedDaily(manual) {
     manual || (!read("firstDailyTutorial") && !prior?.results?.length);
   start("daily");
 }
+document.addEventListener("click", e => {
+  if (e.target.closest('[data-act="daily"], [data-act="endless"], [data-act="learn"], [data-act="home"], [data-act="more"], [data-act="share"], [data-month], .guide-note button[aria-label], .chart-replay button, .month-review a')) engine.marketCue("switch");
+}, true);
 document.addEventListener("click", async (e) => {
   if (phase === "answering" && e.target.closest(".chart-tools button:enabled")) engine.marketCue("switch");
   const tab = e.target.closest("[data-view]");
@@ -811,6 +871,17 @@ document.addEventListener("click", async (e) => {
     return;
   }
   const a = e.target.closest("[data-act]")?.dataset.act;
+  if (a === "locked-time") {
+    engine.marketCue("locked");
+    panel.innerHTML = '<section class="pause-sheet"><h2 id="panel-title">Endless only</h2><p>Untimed play is available in Endless mode.</p><button class="primary" data-act="back-settings">Got it</button></section>';
+    panel.querySelector("button").focus();
+    return;
+  }
+  if (a === "back-settings") {
+    menu();
+    panel.querySelector(".untimed-lock").focus();
+    return;
+  }
   if (!a) return;
   if (a === "home") {
     freeze();

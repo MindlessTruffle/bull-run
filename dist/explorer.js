@@ -28,7 +28,7 @@ export const chartMarkup = `<section class="chart-lab">
       <button data-reset aria-label="Latest candle" title="Return to latest candle">${toolIcon("latest")}</button>
     </div>
   </div><div class="chart-plot"><canvas class="tape" tabindex="0" role="img" aria-label="Historical candlestick chart. Drag to pan, scroll to zoom, or use left and right arrow keys."></canvas><div class="chart-replay"><span>YEAR IN REVIEW</span><b></b><button type="button">Skip <img class="action-sprite" src="assets/dividend/play.png" alt=""></button></div></div><output class="chart-readout"></output></section>`;
-export function createChart(host, known, sealed, onSkip, sound, slide) {
+export function createChart(host, known, sealed, onSkip, sound) {
   const canvas = host.querySelector("canvas"),
     g = canvas.getContext("2d"),
     label = host.querySelector("output"),
@@ -299,13 +299,6 @@ export function createChart(host, known, sealed, onSkip, sound, slide) {
       sound(name);
     }
   }
-  let lastSlideAt = 0;
-  function slideBy(pixels) {
-    if (!pixels) return;
-    const now = performance.now();
-    slide(pixels / clamp(now - lastSlideAt, 8, 48));
-    lastSlideAt = now;
-  }
   function zoomSound(previous, continuous) {
     if (count === previous) return;
     const cue = count < previous ? "zoom-in" : "zoom-out";
@@ -365,7 +358,6 @@ export function createChart(host, known, sealed, onSkip, sound, slide) {
     e.preventDefault();
     if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
       holdScale();
-      slideBy(Math.abs(e.deltaX || e.deltaY));
       end += (e.deltaX || e.deltaY) / view.step;
       bounds();
       draw();
@@ -384,7 +376,6 @@ export function createChart(host, known, sealed, onSkip, sound, slide) {
     pointers.set(e.pointerId, p);
     if (tool === "pan") holdScale();
     if (pointers.size === 2) {
-      slide(0);
       const [a, b] = [...pointers.values()];
       pinch = {
         distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
@@ -418,7 +409,6 @@ export function createChart(host, known, sealed, onSkip, sound, slide) {
       bounds();
       hover = null;
     } else if (drag && tool === "pan") {
-      slideBy(Math.hypot(drag.x - p.x, drag.y - p.y));
       end = drag.end - (p.x - drag.x) / view.step;
       yShift = drag.yShift + (p.y - drag.y) * drag.unit;
       bounds();
@@ -437,7 +427,6 @@ export function createChart(host, known, sealed, onSkip, sound, slide) {
     draw();
   };
   canvas.onpointerup = (e) => {
-    slide(0);
     const p = point(e);
     pointers.delete(e.pointerId);
     if (pinch) {
@@ -466,7 +455,6 @@ export function createChart(host, known, sealed, onSkip, sound, slide) {
     draw();
   };
   canvas.onpointercancel = (e) => {
-    slide(0);
     pointers.delete(e.pointerId);
     pinch = null;
     draft = null;
@@ -483,7 +471,6 @@ export function createChart(host, known, sealed, onSkip, sound, slide) {
     if (!interactive()) return;
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       e.preventDefault();
-      slideBy(view.step * Math.max(1, Math.round(count / 8)));
       holdScale();
       end +=
         (e.key === "ArrowLeft" ? -1 : 1) * Math.max(1, Math.round(count / 8));
@@ -582,7 +569,6 @@ export function createChart(host, known, sealed, onSkip, sound, slide) {
       return { date: bars.at(-1)[0], count, min: view.min, max: view.max };
     },
     destroy() {
-      slide(0);
       resize.disconnect();
     },
   };

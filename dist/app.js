@@ -359,7 +359,6 @@ function round(animateOpening = false) {
     m.bars.length - m.cutoff - 1,
     ready,
     name => engine.marketCue(name),
-    speed => engine.slide(speed),
   );
   if (animateOpening && camera) {
     const sessions = m.cutoff + 1;

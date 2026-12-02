@@ -9,7 +9,7 @@ const dateLabel = (d) =>
     timeZone: "UTC",
   });
 function toolIcon(name) {
-  return `<img class="tool-icon" alt="" src="assets/dividend/tool-${name}.png">`;
+  return `<img class="tool-icon" alt="" src="assets/dividend/tool-${name}.png?v=ink2">`;
 }
 export const chartMarkup = `<section class="chart-lab">
   <div class="chart-tools" role="toolbar" aria-label="Chart controls">

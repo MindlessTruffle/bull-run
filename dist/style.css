@@ -2839,7 +2839,7 @@ body,
   .ds-root[data-phase="intro"] {background-position:center,77% center}
 }
 .chart-plot::before,.trading-floor .chart-plot::before {
-  image-rendering:pixelated;filter:brightness(.30);opacity:1;
+  image-rendering:pixelated;filter:brightness(.18);opacity:1;
   mask-image:none;
 }
 .trading-floor .month-head h1 {

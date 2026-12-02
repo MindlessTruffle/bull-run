@@ -2839,7 +2839,8 @@ body,
   .ds-root[data-phase="intro"] {background-position:center,77% center}
 }
 .chart-plot::before,.trading-floor .chart-plot::before {
-  image-rendering:pixelated;filter:brightness(.18);opacity:1;
+  background-image:linear-gradient(rgb(7 10 16 / 94%),rgb(7 10 16 / 94%)),var(--street);
+  image-rendering:pixelated;opacity:1;
   mask-image:none;
 }
 .trading-floor .month-head h1 {

@@ -276,7 +276,7 @@ export function createChart(host, known, sealed, onSkip, sound) {
   }
   function zoom(f, frac = 0.5, continuous = false) {
     const old = count;
-    count = clamp(Math.round(old * f), 10, total);
+    count = clamp(continuous ? old * f : Math.round(old * f), 10, total);
     zoomSound(old, continuous);
     end += (count - old) * (1 - frac);
     bounds();
@@ -290,11 +290,12 @@ export function createChart(host, known, sealed, onSkip, sound) {
   function coord(p) {
     return { i: Math.max(0, view.index(p.x)), p: view.price(p.y) };
   }
-  let lastGestureSound = -Infinity;
+  const gestureTimes = new Map();
   function gestureSound(name, interval = 95) {
     const now = performance.now();
-    if (now - lastGestureSound >= interval) {
-      lastGestureSound = now;
+    const family = name.startsWith("zoom-") ? "zoom" : name;
+    if (now - (gestureTimes.get(family) ?? -Infinity) >= interval) {
+      gestureTimes.set(family, now);
       sound(name);
     }
   }

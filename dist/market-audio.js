@@ -70,12 +70,16 @@ export function playMarketCue(mix, { name, direction, season, beat = 0, progress
     case "zoom-in":
     case "zoom-out": {
       const inward = name === "zoom-in";
-      tone("sine", inward ? 260 : 680, inward ? 680 : 260, 0.13, 0.18);
-      tone("triangle", inward ? 390 : 1020, inward ? 1020 : 390, 0.10, 0.062, 0.015);
+      const from = inward ? 390 : 880, to = inward ? 880 : 390;
+      mix.tone({type:"triangle", f0:from, f1:to, a:.008, hold:.061, dur:.10, peak:.32, lp:3200});
+      mix.tone({f0:from*1.5, f1:to*1.5, a:.012, hold:.045, dur:.075, peak:.12});
       break;
     }
     case "pan":
-      noise(0.047, 1550, 630, 0.12, 0, 320);
+      // A pitched ratchet carries on small speakers beneath the brush texture.
+      mix.tone({type:"triangle", f0:640, f1:440, a:.004, hold:.029, dur:.064, peak:.255, lp:2500});
+      noise(.077, 3300, 1250, .21, 0, 480);
+      tone("triangle", 920, 680, .053, .12, .032);
       break;
     case "switch":
       tone("triangle", 640, 390, 0.048, 0.16);

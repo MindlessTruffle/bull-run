@@ -285,10 +285,11 @@ class s {
       !!this.ac
     );
   }
-  env(e, t, r, l, i) {
+  env(e, t, r, l, i, hold = 0) {
     (e.gain.setValueAtTime(0, t),
       e.gain.linearRampToValueAtTime(l, t + r),
-      e.gain.exponentialRampToValueAtTime(1e-4, t + r + i));
+      hold && e.gain.setValueAtTime(l, t + r + hold),
+      e.gain.exponentialRampToValueAtTime(1e-4, t + r + hold + i));
   }
   tone(e) {
     if (!this.ac || !this.sfxGain) return;
@@ -298,6 +299,7 @@ class s {
         f1: l,
         dur: i = 0.2,
         a = 0.005,
+        hold = 0,
         peak: n = 0.3,
         lp: s,
         delay: o = 0,
@@ -307,9 +309,9 @@ class s {
     ((c.type = t),
       c.frequency.setValueAtTime(r, d),
       void 0 !== l &&
-        c.frequency.exponentialRampToValueAtTime(Math.max(l, 1), d + i));
+        c.frequency.exponentialRampToValueAtTime(Math.max(l, 1), d + i + hold));
     let u = this.ac.createGain();
-    this.env(u, d, a, n, i);
+    this.env(u, d, a, n, i, hold);
     let h = c;
     if (s) {
       let e = this.ac.createBiquadFilter();
@@ -318,7 +320,7 @@ class s {
     (h.connect(u),
       u.connect(this.sfxGain),
       c.start(d),
-      c.stop(d + i + a + 0.05));
+      c.stop(d + i + a + hold + 0.05));
   }
   noise(e) {
     if (!this.ac || !this.sfxGain) return;

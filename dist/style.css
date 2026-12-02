@@ -2902,7 +2902,7 @@ body,
 .trading-floor .floor-tabs button {box-sizing:border-box;width:112px;min-height:42px;justify-content:center;font-size:19px;line-height:1;background:#313e44;color:#f2e7ca;border:1px solid #68777a;border-radius:4px;padding-inline:4px}
 .trading-floor .floor-tabs .paper-delivery:disabled {color:#c5d2ca;background:#2a373dcc;border-color:#546367;opacity:1;visibility:visible;cursor:default}
 .trading-floor .floor-tabs .paper-delivery:enabled {color:#262c29;background:#ebdab1;border-color:#f4e4c2}
-.mailbox {width:24px;height:24px;flex:none;object-fit:contain;image-rendering:pixelated}
+.mailbox {width:28px;height:28px;flex:none;object-fit:contain;image-rendering:auto}
 .courier-lane {position:absolute;pointer-events:none;z-index:1;top:calc(var(--floor-top) + 44px);left:0;right:calc(var(--floor-right) + 73px);height:32px;container-type:inline-size}
 .paper-courier {position:absolute;left:0;width:44px;height:32px;animation:courier-route linear both}
 .paper-courier::before {content:"";display:block;width:100%;height:100%;background:url("assets/dividend/courier.png") 0 0 / 88px 32px no-repeat;image-rendering:pixelated;animation:courier-pedal-small .3s steps(2,end) infinite}
@@ -2948,7 +2948,7 @@ body,
 .brand-name {white-space:nowrap}
 .ds-root .brand-name img.brand-mark, #panel .brand-name img.brand-mark {
   display:inline-block;position:static;width:1em;height:1em;min-width:0;max-height:none;
-  margin:0 .24em 0 0;vertical-align:-.12em;object-fit:contain;image-rendering:pixelated;
+  margin:0 .24em 0 0;vertical-align:-.12em;object-fit:contain;image-rendering:auto;
 }
 .trading-floor .floor-tabs .paper-delivery:disabled {border-color:#c4a472;background:#303845;color:#f0dfc4}
 .trading-floor .floor-tabs .paper-delivery:enabled {
@@ -2965,11 +2965,11 @@ body,
 }
 .ds-root .ds-mascot[hidden] {display:none!important}
 .ds-root .learn:has(.ticker-guide) {display:inline-flex;gap:8px;align-items:center;min-height:40px;padding:3px 12px 3px 5px}
-.ticker-guide {width:32px;height:32px;image-rendering:pixelated}
+.ticker-guide {width:40px;height:40px;image-rendering:auto}
 .trading-floor .chart-tools {display:flex;gap:3px;align-items:center;flex-wrap:nowrap}
 .trading-floor .chart-tools > div {gap:0}
 .trading-floor .chart-tools button {display:inline-grid;place-items:center;min-width:30px;min-height:32px;padding:3px 4px;font-size:16px}
-.trading-floor .chart-tools .tool-icon {width:18px;height:18px;object-fit:contain;image-rendering:pixelated;pointer-events:none}
+.trading-floor .chart-tools .tool-icon {width:24px;height:24px;object-fit:contain;image-rendering:auto;pointer-events:none}
 .trading-floor .chart-tools button[data-fit] {min-width:36px}
 @media(pointer:coarse){.trading-floor .chart-tools button {min-height:40px}}
 @media(max-width:400px) and (min-width:370px){
@@ -2989,10 +2989,23 @@ body,
 .pause-sheet label {gap:8px;color:#d5ddd8;cursor:pointer}
 .pause-sheet input {width:16px;height:16px;margin:0;accent-color:#a8e5bf}
 
-.ds-root .control-sprite {display:block;width:20px;height:20px;object-fit:contain;image-rendering:pixelated;pointer-events:none}
-.ds-root .endless-icon {width:24px;height:24px;image-rendering:pixelated}
-.ds-root .action-sprite {width:18px;height:18px;vertical-align:-1px;image-rendering:pixelated}
+.ds-root .control-sprite {display:block;width:26px;height:26px;object-fit:contain;image-rendering:auto;pointer-events:none}
+.ds-root .endless-icon {width:32px;height:32px;image-rendering:auto}
+.ds-root .action-sprite {width:22px;height:22px;vertical-align:-3px;image-rendering:auto}
 .ds-root #menu,.ds-root .ds-mute {display:grid;place-content:center}
 .point-down {transform:rotate(90deg)}
 .point-up {transform:rotate(-90deg)}
 .point-back {transform:rotate(180deg)}
+
+.ds-root .action-sprite:is(.point-up,.point-down) {filter:brightness(0);opacity:.86}
+.ds-root[data-phase=intro] :is(#menu,.ds-mute) {width:40px;height:40px}
+.trading-floor .floor-tabs .paper-delivery {gap:4px;padding-inline:2px}
+@media(min-width:520px) and (min-height:450px) {
+  .trading-floor .chart-tools button {min-width:38px;min-height:40px;padding:4px 5px;font-size:18px}
+  .trading-floor .chart-tools .tool-icon {width:28px;height:28px}
+}
+@media(min-width:800px) and (min-height:600px) {
+  .trading-floor .chart-tools {gap:8px}
+  .trading-floor .chart-tools button {min-width:46px;min-height:48px;padding:5px 7px;font-size:20px}
+  .trading-floor .chart-tools .tool-icon {width:32px;height:32px}
+}

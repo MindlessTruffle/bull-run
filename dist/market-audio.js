@@ -4,10 +4,12 @@ const ladder = [0, 3, 5, 7, 10, 12, 15, 17];
 const transpose = (root, semitones) => root * 2 ** (semitones / 12);
 
 export function payoutBeats(streak) {
-  const notes = [0, 4, 7, 12];
-  if (streak >= 3) notes.push(16, 19);
-  if (streak >= 6) notes.push(24);
-  return notes.map((semi, i) => ({ semi, at: 0.048 + i * 0.061 }));
+  const chain = Math.max(1, Math.min(12, streak));
+  const phrase = [0, 4, 7, 12, 7, 11, 14, 19, 12, 16, 19, 24, 16, 19, 24];
+  const spacing = .067 - chain * .0018;
+  return phrase.slice(0, chain + 3).map((semi, i) => ({
+    semi, at: .048 + i * spacing,
+  }));
 }
 
 export function playMarketCue(mix, { name, direction, season, beat = 0, progress = 0, streak = 0 }) {
@@ -44,19 +46,23 @@ export function playMarketCue(mix, { name, direction, season, beat = 0, progress
       const notes = payoutBeats(streak);
       notes.forEach(({semi, at}, i) => {
         const pitch = transpose(392, semi);
-        strike(pitch, at, 0.18);
+        strike(pitch, at, 0.15);
+        if (streak > 1 && i % 3 === 0) tone("triangle", pitch / 4, pitch / 4, .15, .12, at);
         if (i === notes.length - 1) {
           strike(pitch / 2, at + 0.09, 0.12);
+          if (streak >= 3) tone("triangle", pitch * .75, undefined, .32, .10, at + .018);
+          if (streak >= 6) tone("sine", pitch * .625, undefined, .43, .10, at + .045);
           tone("sine", pitch, pitch, 0.32, 0.055, at + 0.16);
         }
       });
       break;
     }
     case "miss":
-      impact(55, 0.30);
-      tone("sawtooth", 277, 139, 0.18, 0.15, 0.012, 1050);
-      tone("triangle", 147, 98, 0.24, 0.18, 0.13);
-      noise(0.09, 1700, 240, 0.12, 0.14);
+      // A short kick drives into sustained sub-bass. Its octave carries on phones.
+      tone("sine", 148, 51, .085, .49);
+      mix.tone({ f0:55, f1:39, a:.022, hold:.15, dur:.48, peak:.49, delay:.046 });
+      mix.tone({ type:"triangle", f0:111, f1:80, a:.012, hold:.08, dur:.34, peak:.21, delay:.05, lp:560 });
+      noise(.041, 900, 220, .13);
       break;
     case "mail":
       noise(0.032, 3400, 620, 0.14);

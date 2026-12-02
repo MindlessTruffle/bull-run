@@ -532,21 +532,13 @@ function call(choice) {
   ocean.dataset.streak = String(streak());
   if (choice)
     engine.submitFx($('[data-act="' + choice + '"]').getBoundingClientRect(), choice);
+  const move = (pct > 0 ? "+" : "") + pct.toFixed(2) + "%";
+  const outcome = hit ? "Hit" : choice ? "Miss" : "No call";
   $(".command").innerHTML =
-    '<div class="ds-next-wrap reveal-dock" role="status"><div class="call-result ' +
-    (hit ? "hit" : "miss") +
-    '">' +
-    (hit ? "◆ RIGHT ON THE MONEY" : choice ? "× MISSED CALL" : "◷ NO CALL") +
-    " <b>" +
-    (pct >= 0 ? "+" : "") +
-    pct.toFixed(2) +
-    "%</b></div><small>" +
-    price(start) +
-    " → " +
-    price(end) +
-    " · " +
-    miniDate(m.bars.at(-1)[0]) +
-    " close</small></div>";
+    '<div class="ds-next-wrap reveal-dock" role="status"><div class="result-strip">' +
+    '<span class="result-outcome ' + (hit ? "hit" : "miss") + '">' +
+    (hit ? "✓" : choice ? "×" : "◷") + " " + outcome + '</span>' +
+    '<span class="result-move">' + move + '</span></div></div>';
   const card = $(".trading-floor");
   card.classList.add(hit ? "right-call" : "wrong-call");
   const summary = document.createElement("span");
@@ -639,8 +631,13 @@ function showPayout(banner, result, chain) {
   const payout = document.createElement("div");
   payout.className = "point-payout";
   payout.style.setProperty("--power", Math.min(chain, 12));
-  payout.innerHTML = '<span class="payout-total" aria-hidden="true"></span><span>' +
-    (chain > 1 ? chain + ' IN A ROW' : 'POINTS') + '</span>';
+  payout.innerHTML = '<span class="payout-total" aria-hidden="true"></span><span class="points-unit">PTS</span>';
+  if (chain > 1) {
+    const badge = document.createElement("strong");
+    badge.className = "streak-count";
+    badge.textContent = chain + " STREAK";
+    payout.append(badge);
+  }
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!reducedMotion) {
     const sparks = 6 + chain * 2;
@@ -654,7 +651,7 @@ function showPayout(banner, result, chain) {
       payout.append(spark);
     }
   }
-  banner.prepend(payout);
+  banner.querySelector(".result-outcome").replaceWith(payout);
   const counter = payout.firstElementChild;
   const score = document.querySelector(".ds-score-num");
   payout.setAttribute("aria-label", result.points + " points, " + result.newScore + " total");
@@ -667,7 +664,7 @@ function showPayout(banner, result, chain) {
       counter.textContent = "+" + earned;
       if (score) score.textContent = before + earned;
       if (beat && !reducedMotion)
-        counter.animate([{transform:"scale(1.15)"},{transform:"scale(1)"}], {duration:95});
+        counter.animate([{transform:"scale(" + (1.08 + chain * .012) + ")"},{transform:"scale(1)"}], {duration:95});
     }
     if (beat < beats.length) animation = requestAnimationFrame(tick);
   }

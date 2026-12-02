@@ -96,6 +96,7 @@ class s {
     );
   }
   toggleMuted() {
+    this.stopSlide();
     this.muted = !this.muted;
     try {
       localStorage.setItem(n, this.muted ? "1" : "0");
@@ -181,6 +182,45 @@ class s {
     }
     return this.resume(!0);
   }
+  slide(speed) {
+    const ac = this.ac;
+    if (!speed || !this.canEmit(this.lifecycle)) {
+      this.stopSlide();
+      return;
+    }
+    if (!this.slideVoice) {
+      const source = ac.createBufferSource();
+      if (this.slideBuffer?.sampleRate !== ac.sampleRate) {
+        this.slideBuffer = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+        const samples = this.slideBuffer.getChannelData(0);
+        for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+      }
+      source.buffer = this.slideBuffer;
+      source.loop = true;
+      const filter = ac.createBiquadFilter(), gain = ac.createGain();
+      filter.type = "bandpass";
+      filter.Q.value = 0.68;
+      gain.gain.value = 0;
+      source.connect(filter).connect(gain).connect(this.sfxGain);
+      source.start();
+      this.slideVoice = { source, filter, gain };
+    }
+    const {filter, gain} = this.slideVoice;
+    const intensity = Math.min(1, speed / 1.6);
+    filter.frequency.setTargetAtTime(680 + 820 * intensity, ac.currentTime, .045);
+    gain.gain.setTargetAtTime(.042 + .085 * intensity, ac.currentTime, .024);
+    clearTimeout(this.slideTimer);
+    this.slideTimer = setTimeout(() => this.stopSlide(), 100);
+  }
+  stopSlide() {
+    clearTimeout(this.slideTimer);
+    if (!this.slideVoice) return;
+    const {source, gain} = this.slideVoice;
+    const now = gain.context.currentTime;
+    gain.gain.setTargetAtTime(0, now, .018);
+    source.stop(now + .09);
+    this.slideVoice = null;
+  }
   connectOutput() {
     const compressor = this.ac.createDynamicsCompressor();
     compressor.threshold.value = -14;
@@ -192,6 +232,7 @@ class s {
     compressor.connect(this.ac.destination);
   }
   resetContext() {
+    this.stopSlide();
     let e = this.ac;
     if (
       ((this.ac = null),
@@ -249,6 +290,7 @@ class s {
     );
   }
   async suspend() {
+    this.stopSlide();
     ((this.clockSample = null), (this.resumeStartedAt = null));
     let e = this.ac;
     if (e && "closed" !== e.state) {
@@ -2014,6 +2056,7 @@ export function createDescentEngine(e, n = {}) {
             );
           })(e, r));
       },
+      slide(speed) { ea.slide(speed); },
       marketCue(name, season) { ea.event({ name, season }); },
       replayBeat(beat) { ea.event({ name: "reel-tick", beat }); },
       printTick(progress) { ea.event({ name: "print", progress }); },

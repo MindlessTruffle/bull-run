@@ -1,3 +1,4 @@
+import { playMarketCue } from "../market-audio.js";
 import { drawExchange } from "./exchange.js";
 // Krillion descent presentation from krillion.io. Adapted for local assets and custom round counts.
 export const tiers = {
@@ -170,7 +171,7 @@ class s {
         ((this.ac = new e()),
           (this.sfxGain = this.ac.createGain()),
           (this.sfxGain.gain.value = 0.75 * !this.muted),
-          this.sfxGain.connect(this.ac.destination),
+          this.connectOutput(),
           (this.ac.onstatechange = () => {
             this.clockSample = null;
           }));
@@ -179,6 +180,16 @@ class s {
       }
     }
     return this.resume(!0);
+  }
+  connectOutput() {
+    const compressor = this.ac.createDynamicsCompressor();
+    compressor.threshold.value = -14;
+    compressor.knee.value = 10;
+    compressor.ratio.value = 4;
+    compressor.attack.value = 0.004;
+    compressor.release.value = 0.11;
+    this.sfxGain.connect(compressor);
+    compressor.connect(this.ac.destination);
   }
   resetContext() {
     let e = this.ac;
@@ -374,16 +385,8 @@ class s {
     }
   }
   emit(e) {
+    if (typeof e === "object") return playMarketCue(this, e);
     switch (e) {
-      case "closing-win":
-        this.noise({dur:.045,lp:2800,peak:.07});
-        this.arp([523.25,659.25,783.99,1046.5],{step:.055,dur:.22,peak:.095,type:"triangle"});break;
-      case "closing-streak":
-        this.arp([523.25,659.25,783.99,1046.5,1318.5],{step:.058,dur:.28,peak:.105,type:"triangle"});break;
-      case "closing-miss":
-        this.tone({type:"triangle",f0:292,f1:196,dur:.24,peak:.12});this.noise({dur:.065,lp:850,peak:.055});break;
-      case "tape-print":
-        this.noise({dur:.026,lp:2300,peak:.045});break;
       case "submit":
         this.noise({dur:.038,lp:2800,peak:.10});this.tone({type:"triangle",f0:210,f1:420,dur:.085,peak:.13});break;
       case "submit_soft":
@@ -1666,7 +1669,7 @@ export function createDescentEngine(e, n = {}) {
         (eM(Math.min(9e3, Math.max(2500, 3 * e)), G, (t) => {
           ep = $(e, -45, t);
         }),
-          ea.event("surface"),
+          ea.event({ name: "report" }),
           eF());
       },
       descendToRound(e, t, r = 2200) {
@@ -2009,9 +2012,10 @@ export function createDescentEngine(e, n = {}) {
             );
           })(e, r));
       },
-      printTick() { ea.event("tape-print"); },
+      marketCue(name) { ea.event({ name }); },
+      printTick(progress) { ea.event({ name: "print", progress }); },
       ringClose(hit, streak) {
-        ea.event(hit ? (streak >= 3 ? "closing-streak" : "closing-win") : "closing-miss");
+        ea.event({ name: hit ? "win" : "miss", streak });
         e_(hit ? "rgba(114,222,150,.30)" : "rgba(237,118,117,.20)", 0.7, 200);
         if (hit) te(T(), h * 0.48, "#abefbc", streak >= 3 ? 24 : 12, 0.6);
       },
@@ -2051,8 +2055,8 @@ export function createDescentEngine(e, n = {}) {
           0.3 > Math.random() &&
             e7(e + q(-8, 8), t + q(2, 10), 1 + 1.6 * Math.random()));
       },
-      submitFx(t) {
-        (E.invalidate(), eB(), ea.event("submit"));
+      submitFx(t, direction) {
+        (E.invalidate(), eB(), ea.event({ name: "call", direction }));
         let r = e.getBoundingClientRect().left,
           l = e.getBoundingClientRect().top;
         for (let e = 0; e < 12; e++)

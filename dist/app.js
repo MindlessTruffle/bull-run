@@ -394,6 +394,7 @@ function deliverPaper(animate) {
   button.title = "Read this month's newspaper";
   button.querySelector("span").textContent = "Read paper";
   if (animate) {
+    engine.marketCue("mail");
     $(".delivery-status").textContent =
       "Newspaper delivered. Open the mailbox to read.";
     button.classList.add("just-delivered");
@@ -512,7 +513,7 @@ function call(choice) {
   save();
   ocean.dataset.streak = String(streak());
   if (choice)
-    engine.submitFx($('[data-act="' + choice + '"]').getBoundingClientRect());
+    engine.submitFx($('[data-act="' + choice + '"]').getBoundingClientRect(), choice);
   $(".command").innerHTML =
     '<div class="ds-next-wrap reveal-dock" role="status"><div class="call-result ' +
     (hit ? "hit" : "miss") +
@@ -563,7 +564,7 @@ function call(choice) {
     );
     const tick = m.cutoff + Math.round(f * (m.bars.length - 1 - m.cutoff));
     if (tick > printed) {
-      engine.printTick();
+      engine.printTick(f);
       printed = tick;
     }
     if (f < 1) animation = requestAnimationFrame(reveal);
@@ -791,9 +792,11 @@ function guidedDaily(manual) {
   start("daily");
 }
 document.addEventListener("click", async (e) => {
+  if (phase === "answering" && e.target.closest(".chart-tools button:enabled")) engine.marketCue("switch");
   const tab = e.target.closest("[data-view]");
   if (tab && (phase === "answering" || phase === "news")) {
     const news = tab.dataset.view === "news";
+    engine.marketCue(news ? "paper" : "switch");
     if (news) freeze();
     setPhase(news ? "news" : "answering");
     $(".trading-floor").classList.toggle("reading-news", news);

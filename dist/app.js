@@ -797,7 +797,7 @@ function menu() {
   const homeScreen = phase === "intro";
   panel.innerHTML = `<section class="pause-sheet"><h2 id="panel-title">${homeScreen ? "Settings" : "Paused"}</h2>
     <button class="primary" data-act="close" autofocus>${homeScreen ? "Done" : "Resume"}</button>
-    ${!homeScreen && mode === "endless" ? `<label><input type="checkbox" id="relaxed" ${read("relaxed") ? "checked" : ""}> Untimed Endless</label>` : '<button class="quiet untimed-lock" data-act="locked-time">Untimed · Locked</button>'}
+    ${!homeScreen && mode === "endless" ? `<label><input type="checkbox" id="relaxed" ${read("relaxed") ? "checked" : ""}> No timer</label>` : '<button class="quiet untimed-lock" data-act="locked-time">No timer · Locked</button>'}
     ${homeScreen ? "" : '<button class="quiet" data-act="home">Back to home</button>'}</section>`;
   if (!panel.open) panel.showModal();
   $("#relaxed")?.addEventListener("change", (e) => {
@@ -880,7 +880,7 @@ document.addEventListener("click", async (e) => {
   const a = e.target.closest("[data-act]")?.dataset.act;
   if (a === "locked-time") {
     engine.marketCue("locked");
-    panel.innerHTML = '<section class="pause-sheet"><h2 id="panel-title">Endless only</h2><p>Untimed play is available in Endless mode.</p><button class="primary" data-act="back-settings">Got it</button></section>';
+    panel.innerHTML = '<section class="pause-sheet"><h2 id="panel-title">Endless only</h2><p>Choose No timer in Endless mode.</p><button class="primary" data-act="back-settings">Got it</button></section>';
     panel.querySelector("button").focus();
     return;
   }
@@ -920,7 +920,7 @@ document.addEventListener("click", async (e) => {
       " " +
       total() / 100 +
       "/12" +
-      (run.usedUntimed ? " · untimed" : "");
+      (run.usedUntimed ? " · No timer" : "");
     try {
       await navigator.clipboard.writeText(s);
       notify("Receipt copied.");

@@ -48,25 +48,18 @@ export function newsTile(n, date, esc) {
 // Keep the real controls in place. The transparent center is the active target.
 export function tutorial(root, onDecision, onSkip) {
   const steps = [
-    ["[data-range=year]", "Tap 1Y", "See the year leading into January."],
-    ['[data-range="63"]', "Tap 3M", "Look at the last three months."],
-    [
-      '[data-range="21"]',
-      "Tap 1M",
-      "One candle is one trading day. Green rose, red fell.",
-    ],
-    [
-      ".call-controls",
-      "Make your January call",
-      "Will the month close above or below the marked price?",
-    ],
+    ["[data-range=year]", "Tap 1Y"],
+    ['[data-range="63"]', "Tap 3M"],
+    ['[data-range="21"]', "Tap 1M"],
+    [".call-controls", "January: up or down?"],
   ];
   const overlay = document.createElement("div");
   overlay.className = "chart-guide";
   overlay.innerHTML =
-    '<div class="guide-frame"></div><div class="guide-note"><div aria-live="polite"><small></small><h2></h2><p></p></div><button type="button">Skip tutorial</button></div>';
+    '<svg class="guide-shade" aria-hidden="true"><path fill-rule="evenodd"/></svg><div class="guide-frame"></div><div class="guide-note"><h2 aria-live="polite"></h2><button type="button" aria-label="Skip tutorial">Skip</button></div>';
   root.append(overlay);
-  const frame = overlay.firstElementChild,
+  const shade = overlay.querySelector("path"),
+    frame = overlay.querySelector(".guide-frame"),
     note = overlay.lastElementChild;
   const controller = new AbortController(),
     options = { signal: controller.signal };
@@ -86,6 +79,19 @@ export function tutorial(root, onDecision, onSkip) {
       width: r.width + 6 + "px",
       height: r.height + 6 + "px",
     });
+    // Cut separate windows in one scrim so their shadows never cover each other.
+    const rectangle = (left, top, width, height) =>
+      `M${left} ${top}h${width}v${height}h${-width}Z`;
+    let windows = rectangle(0, 0, bounds.width, bounds.height) +
+      rectangle(x - 3, y - 3, r.width + 6, r.height + 6);
+    const decision = step === steps.length - 1;
+    if (decision) {
+      const plot = root.querySelector(".tape").getBoundingClientRect();
+      const top = Math.max(plot.top, root.querySelector(".year-route").getBoundingClientRect().bottom + 4);
+      const bottom = Math.min(plot.bottom, root.querySelector(".chart-tools").getBoundingClientRect().top - 4);
+      if (bottom > top) windows += rectangle(plot.left - bounds.left, top - bounds.top, plot.width, bottom - top);
+    }
+    shade.setAttribute("d", windows);
     const left = Math.max(
       8,
       Math.min(
@@ -93,16 +99,13 @@ export function tutorial(root, onDecision, onSkip) {
         bounds.width - note.offsetWidth - 8,
       ),
     );
-    note.style.left = left + "px";
-    note.style.top = Math.max(5, y - note.offsetHeight - 14) + "px";
+    note.style.left = (decision ? (bounds.width - note.offsetWidth) / 2 : left) + "px";
+    note.style.top = (decision ? 6 : Math.max(5, y - note.offsetHeight - 14)) + "px";
   }
   function show() {
-    const [selector, title, copy] = steps[step];
+    const [selector, title] = steps[step];
     target = root.querySelector(selector);
-    note.querySelector("small").textContent =
-      "JANUARY · " + (step + 1) + " / 4";
     note.querySelector("h2").textContent = title;
-    note.querySelector("p").textContent = copy;
     buttons.forEach(
       (el) => (el.inert = !(target === el || target.contains(el))),
     );

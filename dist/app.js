@@ -532,7 +532,7 @@ function call(choice) {
     direction.toUpperCase() +
     ".";
   const t0 = performance.now(),
-    duration = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 950;
+    duration = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1650;
   const banner = $(".reveal-dock"),
     verdict = banner.innerHTML,
     finalLine = $(".question").textContent;
@@ -543,12 +543,16 @@ function call(choice) {
   card.classList.remove("right-call", "wrong-call");
   let printed = m.cutoff;
   function reveal(t) {
-    const f = duration ? Math.min(1, (t - t0) / duration) : 1;
+    const elapsed = Math.max(0, t - t0);
+    const approach = duration ? Math.min(1, elapsed / 380) : 1;
+    const f = duration ? Math.max(0, Math.min(1, (elapsed - 380) / (duration - 380))) : 1;
     explorer.reveal(
       m.bars.slice(
         m.cutoff + 1,
         m.cutoff + 1 + Math.round(f * (m.bars.length - 1 - m.cutoff)),
       ),
+      approach,
+      f,
     );
     const tick = m.cutoff + Math.round(f * (m.bars.length - 1 - m.cutoff));
     if (tick > printed) {
@@ -593,8 +597,8 @@ function call(choice) {
       ).join("") +
       "</div>";
     card.append(leaf);
-  }, 1550);
-  advance = setTimeout(next, 4000);
+  }, Math.max(1550, duration + 600));
+  advance = setTimeout(next, Math.max(4000, duration + 3050));
 }
 function next() {
   if (phase !== "feedback") return;

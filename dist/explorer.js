@@ -51,7 +51,7 @@ export function createChart(host, known, sealed, onSkip) {
     pinch = null,
     view;
   const ranges = [...host.querySelectorAll("[data-range]")];
-  let lastRangeCount;
+  let lastRangeCount, revealStart;
   const floor = host.closest(".trading-floor");
   let topInset = 5,
     bottomInset = 20;
@@ -490,9 +490,15 @@ export function createChart(host, known, sealed, onSkip) {
       anchor = null;
       hover = null;
       host.querySelector(".chart-tools").inert = true;
-      latest();
+      revealStart = { count, center: end - count / 2, yShift };
     },
-    reveal(extra) {
+    reveal(extra, approach, progress) {
+      const ease = 1 - (1 - approach) ** 3;
+      const focusedCount = Math.max(8, revealStart.count * 0.78);
+      count = revealStart.count + (focusedCount - revealStart.count) * ease;
+      const center = cut + 0.5 + sealed * progress;
+      end = revealStart.center + (center - revealStart.center) * ease + count / 2;
+      yShift = revealStart.yShift * (1 - ease);
       bars = known.concat(extra);
       shown = bars.length;
       draw();

@@ -64,7 +64,7 @@ export function tutorial(root, onDecision, onSkip) {
   const controller = new AbortController(),
     options = { signal: controller.signal };
   let step = 0,
-    target;
+    target, reminder;
   const buttons = [...root.querySelectorAll("button, canvas[tabindex]")].filter(
     (el) => !overlay.contains(el) && !el.inert,
   );
@@ -115,6 +115,7 @@ export function tutorial(root, onDecision, onSkip) {
     position();
   }
   function destroy() {
+    clearTimeout(reminder);
     controller.abort();
     observer.disconnect();
     overlay.remove();
@@ -132,7 +133,26 @@ export function tutorial(root, onDecision, onSkip) {
       if (step === 3 || !target.contains(e.target)) return;
       step++;
       show();
-      if (step === 3) onDecision();
+      if (step === 3) {
+        onDecision();
+        reminder = setTimeout(() => {
+          const choices = document.createElement("div");
+          choices.className = "guide-choices";
+          choices.setAttribute("role", "group");
+          choices.setAttribute("aria-label", "Make your January call");
+          for (const side of ["down", "up"]) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "guide-" + side;
+            button.textContent = side === "up" ? "▲ Up" : "▼ Down";
+            button.onclick = () => target.querySelector('[data-act="' + side + '"]').click();
+            choices.append(button);
+          }
+          note.append(choices);
+          note.classList.add("awaiting-call");
+          position();
+        }, 5000);
+      }
     },
     options,
   );

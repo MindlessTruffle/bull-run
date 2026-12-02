@@ -1,4 +1,4 @@
-import { soundExchange } from "./exchange-sound.js";
+import { playClip } from "./packed-sounds.js";
 // Short, dry transients keep the tape legible; longer pitched tails belong to payoffs.
 const ladder = [0, 3, 5, 7, 10, 12, 15, 17];
 const transpose = (root, semitones) => root * 2 ** (semitones / 12);
@@ -80,19 +80,15 @@ export function playMarketCue(mix, { name, direction, season, beat = 0, progress
       noise(0.015, 2700, 750, 0.085);
       break;
     case "reel-start":
-      impact(73, 0.22);
-      tone("triangle", 110, 220, 0.14, 0.12, 0.014);
+      playClip(mix, name, { gain: .84 });
       break;
-    case "reel-tick": {
-      const pitch = transpose(220, [0, 3, 7, 10][beat % 4] + 5 * Math.floor(beat / 4));
-      noise(0.021, 2900, 850, 0.11);
-      tone("triangle", pitch, pitch, 0.085, 0.13);
-      if (beat % 4 === 0) tone("sine", pitch / 2, pitch / 2, 0.11, 0.10);
+    case "reel-tick":
+      playClip(mix, name, { rate: .90 + beat * .025, gain: .60 });
       break;
-    }
     case "bell":
     case "turn":
-      soundExchange(mix, name === "turn" ? season : undefined);
+      playClip(mix, "bell", { gain: name === "turn" ? .94 : .78 });
+      if (name === "turn" && season) playClip(mix, season, { delay: .32, gain: .88 });
       break;
     case "guide":
       strike(659.25, 0, 0.10);

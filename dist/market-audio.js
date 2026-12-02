@@ -9,7 +9,7 @@ export function payoutBeats(streak) {
   return notes.map((semi, i) => ({ semi, at: 0.048 + i * 0.061 }));
 }
 
-export function playMarketCue(mix, { name, direction, progress = 0, streak = 0 }) {
+export function playMarketCue(mix, { name, direction, season, progress = 0, streak = 0 }) {
   const tone = (type, f0, f1, dur, peak, delay = 0, lp = 4400) =>
     mix.tone({ type, f0, f1, dur, peak, delay, lp, a: 0.003 });
   const noise = (dur, lp, sweepTo, peak, delay = 0, hp = 140) =>
@@ -75,8 +75,27 @@ export function playMarketCue(mix, { name, direction, progress = 0, streak = 0 }
       strike(880, 0.14, 0.13);
       break;
     case "turn":
-      noise(0.12, 600, 2800, 0.15);
-      tone("triangle", 220, 440, 0.14, 0.12, 0.035);
+      // The exchange bell lands with the title. Seasonal sounds answer its tail.
+      strike(440, 0, 0.24);
+      tone("sine", 440, 438, 0.74, 0.12);
+      strike(440, 0.19, 0.16);
+      if (season === "winter") {
+        [1568, 2093, 1760].forEach((hz, i) => strike(hz, 0.36 + i * 0.15, 0.085));
+      } else if (season === "spring") {
+        for (const at of [0.37, 0.69]) {
+          tone("sine", 1550, 2560, 0.085, 0.11, at);
+          tone("sine", 2470, 1780, 0.09, 0.075, at + 0.08);
+        }
+      } else if (season === "summer") {
+        for (const at of [0.36, 0.70]) {
+          for (let i = 0; i < 4; i++)
+            tone("triangle", 2940, 2660, 0.029, 0.085, at + i * 0.041);
+        }
+      } else if (season === "autumn") {
+        noise(0.32, 1200, 4100, 0.17, 0.30, 700);
+        noise(0.34, 3900, 1000, 0.15, 0.55, 640);
+        noise(0.045, 2900, 850, 0.12, 0.76, 520);
+      }
       break;
     case "guide":
       strike(659.25, 0, 0.10);

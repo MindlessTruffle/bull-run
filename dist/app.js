@@ -618,7 +618,7 @@ function call(choice) {
         (_, i) => '<b style="--n:' + i + ";left:" + (8 + i * 10) + '%"></b>',
       ).join("") +
       "</div>";
-    engine.marketCue("turn");
+    engine.marketCue("turn", leaf.dataset.season);
     card.append(leaf);
   }, Math.max(1550, duration + 600));
   advance = setTimeout(next, Math.max(4000, duration + 3050));

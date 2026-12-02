@@ -2012,7 +2012,7 @@ export function createDescentEngine(e, n = {}) {
             );
           })(e, r));
       },
-      marketCue(name) { ea.event({ name }); },
+      marketCue(name, season) { ea.event({ name, season }); },
       printTick(progress) { ea.event({ name: "print", progress }); },
       ringClose(hit, streak) {
         ea.event({ name: hit ? "win" : "miss", streak });

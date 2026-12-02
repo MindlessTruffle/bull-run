@@ -487,15 +487,25 @@ export function createChart(host, known, sealed, onSkip) {
       replay.querySelector("b").textContent = dateLabel(known[shown - 1][0]);
       draw();
     },
-    ready(camera) {
+    ready(camera, openingSessions = 0, progress = 1) {
       playing = false;
-      shown = known.length;
+      locked = progress < 1;
+      shown = known.length - openingSessions + Math.floor(openingSessions * progress);
       replay.hidden = true;
       const index = camera ? known.findIndex(bar => bar[0] === camera.date) : -1;
       if (index < 0) return latest();
       count = camera.count;
       end = index + 0.5 + count / 2;
-      heldScale = { min: camera.min, max: camera.max };
+      // Keep the closing candle anchored. Expand the price axis only if the
+      // next month's known sessions would otherwise fall outside the plot.
+      const opening = known.slice(index + 1);
+      const padding = (camera.max - camera.min) * 0.02;
+      const low = Math.min(camera.min, ...opening.map(bar => bar[3] - padding));
+      const high = Math.max(camera.max, ...opening.map(bar => bar[2] + padding));
+      heldScale = {
+        min: camera.min + (low - camera.min) * progress,
+        max: camera.max + (high - camera.max) * progress,
+      };
       bounds();
       draw();
     },

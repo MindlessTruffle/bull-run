@@ -239,7 +239,7 @@ function start(m, more = false) {
   if (run.results.length === 12) finish();
   else round();
 }
-function round() {
+function round(animateOpening = false) {
   explorer?.destroy();
   clearFlow();
   setPhase("preview");
@@ -316,7 +316,7 @@ function round() {
     save();
     cancelAnimationFrame(animation);
     clearTimeout(hold);
-    explorer.ready(current && run.camera?.month === current ? run.camera : null);
+    explorer.ready(camera);
     if (run.deliveryDuration !== DELIVERY_MS && run.paperWait != null) {
       const elapsed = (run.deliveryDuration ?? 10000) - run.paperWait;
       run.paperWait = Math.max(0, DELIVERY_MS - Math.max(0, elapsed));
@@ -349,12 +349,26 @@ function round() {
     if (document.hidden && !panel.open) menu();
     else clock();
   }
+  const camera = current && run.camera?.month === current ? run.camera : null;
   explorer = createChart(
     $(".chart-lab"),
     known,
     m.bars.length - m.cutoff - 1,
     ready,
   );
+  if (animateOpening && camera) {
+    const sessions = m.cutoff + 1;
+    const started = performance.now();
+    function opening(t) {
+      if (phase !== "preview") return;
+      const progress = Math.min(1, Math.max(0, t - started) / (sessions * 85));
+      if (progress === 1) return ready();
+      explorer.ready(camera, sessions, progress);
+      animation = requestAnimationFrame(opening);
+    }
+    opening(started);
+    return;
+  }
   if (current !== 0 || run.openingSeen) {
     ready();
     return;
@@ -605,7 +619,7 @@ function next() {
     home();
     return;
   }
-  run.results.length === 12 ? finish() : round();
+  run.results.length === 12 ? finish() : round(true);
 }
 function finish() {
   explorer?.destroy();

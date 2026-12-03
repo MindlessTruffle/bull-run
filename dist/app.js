@@ -1,3 +1,4 @@
+import { enabled as reporting, event as metric, playVisit } from "./analytics.js";
 import { payoutBeats } from "./market-audio.js";
 let practicing = false,
   guidePending = false,
@@ -233,6 +234,19 @@ function start(m, more = false) {
     run.moveDuration = MOVE_MS;
     save();
   }
+  if (reporting && !replayJanuary && run.results.length < 12) {
+    playVisit();
+    const day = today();
+    const last = read("lastPlayDay");
+    if (last !== day) {
+      metric("player_day", { type: last && last < day ? "returning" : "first_observed" });
+      write("lastPlayDay", day);
+    }
+    if (!run.results.length && !run.measured) {
+      run.measured = true;
+      metric("game_start", { mode, puzzle_day: run.date });
+    }
+  }
   issue = byId.get(run.id);
   create(issue.company.toUpperCase() + " · " + issue.year, "THE CLOSING CALL");
   engine.restore(run.results.length, "", run.results);
@@ -335,6 +349,14 @@ function round(animateOpening = false) {
     if (guidePending && current === 0) {
       guidePending = false;
       practicing = true;
+      const guideStep = name => {
+        if (!reporting || replayJanuary || !run.measured) return;
+        run.guideEvents ??= [];
+        if (run.guideEvents.includes(name)) return;
+        run.guideEvents.push(name);
+        metric("tutorial_" + name, {mode, puzzle_day: run.date});
+        save();
+      };
       closeGuide = tutorial(
         root,
         () => {
@@ -342,11 +364,13 @@ function round(animateOpening = false) {
           clock();
         },
         () => {
+          guideStep("skip");
           endGuide();
           if (replayJanuary) home();
           else clock();
         },
         name => engine.marketCue(name),
+        guideStep,
       );
       return;
     }
@@ -493,6 +517,7 @@ function freeze() {
 }
 function call(choice) {
   if (phase !== "answering" || panel.open || practicing) return;
+  const guidedCall = !!closeGuide;
   if (closeGuide) endGuide();
   if (clockId && performance.now() - anchor >= base) choice = null;
   clearFlow();
@@ -525,6 +550,18 @@ function call(choice) {
         : "The bell got there first.",
   };
   run.results.push(result);
+  if (reporting && !replayJanuary && run.measured) {
+    const data = {mode, puzzle_day: run.date};
+    if (guidedCall) metric(choice ? "tutorial_complete" : "tutorial_timeout", data);
+    metric("month_" + String(current + 1).padStart(2, "0"), {...data, call: choice ? "picked" : "timeout"});
+    if (current === 11) metric("game_complete", data);
+  }
+  if (reporting && !replayJanuary && mode === "daily" && current === 0) {
+    const recent = Array.from({length:6}, (_,i) =>
+      new Date(Date.parse(run.date) - (i+1)*86400000).toISOString().slice(0,10));
+    const days = 1 + recent.filter(day => read(key("daily",day))?.results?.length).length;
+    metric("daily_player", { loyalty: days >= 4 ? "loyal" : "occasional" });
+  }
   run.remaining = MOVE_MS;
   run.paperWait = DELIVERY_MS;
   run.career += hit ? 1 : 0;

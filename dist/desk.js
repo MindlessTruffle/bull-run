@@ -46,7 +46,7 @@ export function newsTile(n, date, esc) {
   );
 }
 // Keep the real controls in place. The transparent center is the active target.
-export function tutorial(root, onDecision, onSkip, sound) {
+export function tutorial(root, onDecision, onSkip, sound, onStep) {
   const steps = [
     ["[data-range=year]", "Tap 1Y"],
     ['[data-range="63"]', "Tap 3M"],
@@ -103,6 +103,7 @@ export function tutorial(root, onDecision, onSkip, sound) {
     note.style.top = (decision ? 6 : Math.max(5, y - note.offsetHeight - 14)) + "px";
   }
   function show() {
+    onStep(["start", "1y", "3m", "1m"][step]);
     sound("guide");
     const [selector, title] = steps[step];
     target = root.querySelector(selector);
